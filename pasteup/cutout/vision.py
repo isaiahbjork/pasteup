@@ -1,0 +1,62 @@
+"""Apple Vision subject lifting through a small Swift helper, compiled on first use."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import platform
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+SOURCE = Path(__file__).with_name("vision.swift")
+
+
+def _binary() -> Path:
+    tag = hashlib.sha256(SOURCE.read_bytes()).hexdigest()[:12]
+    cache = Path(os.environ.get("PASTEUP_CACHE", Path.home() / ".cache" / "pasteup"))
+    return cache / "bin" / f"pasteup-vision-{tag}"
+
+
+def available() -> bool:
+    if os.environ.get("PASTEUP_NO_VISION"):
+        return False
+    if platform.system() != "Darwin":
+        return False
+    return _binary().exists() or shutil.which("swiftc") is not None
+
+
+def _compile() -> Path:
+    out = _binary()
+    if out.exists():
+        return out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_suffix(".tmp")
+    subprocess.run(["swiftc", "-O", "-o", str(tmp), str(SOURCE)], check=True, capture_output=True)
+    tmp.replace(out)
+    return out
+
+
+def lift(path: Path, size: tuple[int, int]) -> tuple[np.ndarray, list[dict]] | None:
+    """(full-frame alpha, faces) or None when Vision finds no subject."""
+    binary = _compile()
+    with tempfile.TemporaryDirectory(prefix="pasteup-") as tmp:
+        mask, faces = Path(tmp) / "mask.png", Path(tmp) / "faces.json"
+        proc = subprocess.run(
+            [str(binary), str(path), str(mask), str(faces)], capture_output=True, text=True, timeout=60
+        )
+        face_list = json.loads(faces.read_text())["faces"] if faces.exists() else []
+        if proc.returncode == 3 or not mask.exists():
+            return None
+        if proc.returncode != 0:
+            raise RuntimeError(f"Vision failed on {path}: {proc.stderr.strip()}")
+        m = Image.open(mask).convert("L")
+        if m.size != size:
+            m = m.resize(size, Image.BILINEAR)
+        faces_rounded = [{k: round(v, 4) for k, v in f.items()} for f in face_list]
+        return np.asarray(m).copy(), faces_rounded
