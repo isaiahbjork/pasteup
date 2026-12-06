@@ -2,12 +2,12 @@
  "method": "vision",
  "faces": [
   {
-   "confidence": 0.7415,
-   "h": 0.2859,
-   "w": 0.3549,
-   "x": 0.3589,
-   "y": 0.2161
+   "confidence": 0.7388,
+   "h": 0.2629,
+   "w": 0.3263,
+   "x": 0.3637,
+   "y": 0.2221
   }
  ],
- "source_sha256": "03d365717538b773c93c1384f1f638bccddbcf9ecd9a4fa306b11c676537aa1c"
+ "source_sha256": "db12c61cc6078865abc1811f2feb6b0c368f45bb8e915d2c4d7f86f7e25df34f"
 }

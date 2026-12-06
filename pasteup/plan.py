@@ -1,0 +1,212 @@
+"""What the model writes for each slide type, the JSON schema it writes to, and the checks after.
+
+Word limits are guidance for the model; whether text really fits is measured by
+the typesetter against the preset's fonts, and anything that doesn't fit goes
+back to the model with the exact field and room (see copy/__init__.py).
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+
+
+@dataclass(frozen=True)
+class Text:
+    words: tuple[int, int]
+    about: str
+
+
+@dataclass(frozen=True)
+class ImageRef:
+    about: str
+    kinds: tuple[str, ...] = ()  # preferred photo kinds, a hint only
+
+
+@dataclass(frozen=True)
+class Repeat:
+    count: int
+    item: dict
+
+
+SLIDES: dict[str, dict] = {
+    "cover": {
+        "kicker": Text((2, 4), "small handwritten-style line above the hook"),
+        "headline": Text((2, 5), "the hook, set huge; makes someone stop scrolling"),
+        "dek": Text((6, 14), "one line under the hook that earns the swipe"),
+    },
+    "feature": {
+        "image": ImageRef("a photo with a person or hands in it", ("person", "hands")),
+        "headline": Text((4, 10), "the first idea, as a headline"),
+        "body": Text((30, 58), "the idea explained; put one key phrase in **double asterisks**"),
+    },
+    "steps": {
+        "headline": Text((3, 8), "headline for a short sequence or set"),
+        "steps": Repeat(
+            3,
+            {
+                "image": ImageRef("a product photo for this step", ("product",)),
+                "label": Text((1, 3), "the step's name"),
+                "note": Text((4, 10), "what it does, concretely"),
+            },
+        ),
+    },
+    "band": {
+        "image": ImageRef("a photo that shows the setting or the result", ("scene", "person", "texture")),
+        "headline": Text((4, 10), "a headline for three short points"),
+        "points": Repeat(3, Text((4, 12), "one concrete point")),
+    },
+    "note": {
+        "headline": Text((5, 12), "the line people screenshot"),
+        "sub": Text((3, 7), "small handwritten-style aside"),
+        "label": Text((1, 2), "label for the box, like 'tl;dr' or 'remember'"),
+        "lines": Repeat(2, Text((6, 12), "one line of the summary")),
+        "image": ImageRef("a small product photo to sit on the box", ("product",)),
+    },
+    "close": {
+        "image": ImageRef("the product to end on", ("product",)),
+        "headline": Text((3, 8), "closing line"),
+        "line": Text((6, 16), "what to do next, without hype"),
+        "cta": Text((2, 6), "the call to action itself"),
+    },
+}
+
+KINDS = ("person", "hands", "product", "scene", "texture")
+
+
+@dataclass
+class ImageNote:
+    id: str
+    subject: str
+    kind: str
+    alt: str
+
+
+@dataclass
+class DeckCopy:
+    images: list[ImageNote]
+    hero: str
+    slides: dict[str, dict]
+    caption: str
+    hashtags: list[str]
+    source: dict = field(default_factory=dict)  # provider, model, recording, usage
+
+    def image(self, image_id: str) -> ImageNote | None:
+        return next((i for i in self.images if i.id == image_id), None)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def _schema_for(spec, image_ids: list[str]) -> dict:
+    if isinstance(spec, Text):
+        lo, hi = spec.words
+        return {"type": "string", "description": f"{spec.about} ({lo}-{hi} words)"}
+    if isinstance(spec, ImageRef):
+        return {"type": "string", "enum": image_ids, "description": spec.about}
+    if isinstance(spec, Repeat):
+        inner = _schema_for(spec.item, image_ids) if not isinstance(spec.item, dict) else _object(spec.item, image_ids)
+        return {"type": "array", "items": inner, "description": f"exactly {spec.count} items"}
+    return _object(spec, image_ids)
+
+
+def _object(fields_: dict, image_ids: list[str]) -> dict:
+    return {
+        "type": "object",
+        "properties": {k: _schema_for(v, image_ids) for k, v in fields_.items()},
+        "required": list(fields_),
+        "additionalProperties": False,
+    }
+
+
+def schema(slides: list[str], image_ids: list[str]) -> dict:
+    """JSON schema for the model's whole answer, for the slides this preset uses."""
+    return {
+        "type": "object",
+        "properties": {
+            "images": {
+                "type": "array",
+                "description": "one entry per photo, in the order given",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "string", "enum": image_ids},
+                        "subject": {"type": "string", "description": "what is in the photo, plainly (5-15 words)"},
+                        "kind": {"type": "string", "enum": list(KINDS)},
+                        "alt": {"type": "string", "description": "alt text for someone who can't see it (8-20 words)"},
+                    },
+                    "required": ["id", "subject", "kind", "alt"],
+                    "additionalProperties": False,
+                },
+            },
+            "hero": {"type": "string", "enum": image_ids, "description": "the photo the cover collage is built around"},
+            "slides": _object({k: SLIDES[k] for k in slides}, image_ids),
+            "caption": {"type": "string", "description": "the post caption (100-220 characters), no hashtags in it"},
+            "hashtags": {"type": "array", "items": {"type": "string"}, "description": "3 to 6 hashtags without the #"},
+        },
+        "required": ["images", "hero", "slides", "caption", "hashtags"],
+        "additionalProperties": False,
+    }
+
+
+def _check(value, spec, path: str, image_ids: set[str], errors: list[str]) -> None:
+    if isinstance(spec, Text):
+        if not isinstance(value, str) or not value.strip():
+            errors.append(f"{path}: expected text")
+            return
+        n = len(value.replace("**", "").split())
+        lo, hi = spec.words
+        if n > hi * 1.5 or n < max(1, lo // 2):
+            errors.append(f"{path}: {n} words, asked for {lo}-{hi}")
+    elif isinstance(spec, ImageRef):
+        if value not in image_ids:
+            errors.append(f"{path}: {value!r} is not one of the photo ids")
+    elif isinstance(spec, Repeat):
+        if not isinstance(value, list) or len(value) != spec.count:
+            errors.append(f"{path}: expected exactly {spec.count} items")
+            return
+        for i, v in enumerate(value):
+            _check(v, spec.item, f"{path}[{i}]", image_ids, errors)
+    elif isinstance(spec, dict):
+        if not isinstance(value, dict):
+            errors.append(f"{path}: expected an object")
+            return
+        for k, sub in spec.items():
+            if k not in value:
+                errors.append(f"{path}.{k}: missing")
+            else:
+                _check(value[k], sub, f"{path}.{k}", image_ids, errors)
+
+
+def validate(data: dict, slides: list[str], image_ids: list[str]) -> tuple[DeckCopy | None, list[str]]:
+    """Turn the model's JSON into DeckCopy, or say exactly what is wrong with it."""
+    errors: list[str] = []
+    ids = set(image_ids)
+    if not isinstance(data, dict):
+        return None, ["the answer is not a JSON object"]
+    imgs = data.get("images") or []
+    seen = {i.get("id") for i in imgs if isinstance(i, dict)}
+    missing = [i for i in image_ids if i not in seen]
+    if missing:
+        errors.append(f"images: no entry for {', '.join(missing)}")
+    if data.get("hero") not in ids:
+        errors.append(f"hero: {data.get('hero')!r} is not one of the photo ids")
+    sl = data.get("slides") or {}
+    for k in slides:
+        if k not in sl:
+            errors.append(f"slides.{k}: missing")
+        else:
+            _check(sl[k], SLIDES[k], f"slides.{k}", ids, errors)
+    tags = data.get("hashtags")
+    if not isinstance(tags, list) or not 1 <= len(tags) <= 8:
+        errors.append("hashtags: expected 3 to 6")
+    if not str(data.get("caption", "")).strip():
+        errors.append("caption: missing")
+    if errors:
+        return None, errors
+    notes = [
+        ImageNote(i["id"], i.get("subject", ""), i.get("kind", "scene") if i.get("kind") in KINDS else "scene", i.get("alt", ""))
+        for i in imgs
+        if isinstance(i, dict) and i.get("id") in ids
+    ]
+    clean_tags = [t.lstrip("#").strip() for t in tags if str(t).strip()]
+    return DeckCopy(notes, data["hero"], {k: sl[k] for k in slides}, data["caption"].strip(), clean_tags), []

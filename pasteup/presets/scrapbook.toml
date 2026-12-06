@@ -1,0 +1,76 @@
+name = "scrapbook"
+description = "Kraft paper, die-cut sticker outlines and taped prints, a marker kicker over a condensed poster headline. Loud and handmade."
+
+[canvas]
+paper = "#ece2d0"
+grain = 0.35
+fibers = 0.5
+
+[colors]
+ink = "#1d1a16"
+muted = "#4b443b"
+accent = "auto"
+tint = "#fbf7ef"
+
+[photo]
+shadow_blur = 9.0
+shadow_opacity = 0.3
+shadow_offset = [5, 9]
+outline = 16
+outline_color = "#ffffff"
+card_border = 22
+tape = true
+
+band_edge = "torn"
+
+[collage]
+count = 4
+tilt = 5.0
+type_gap = 36
+
+[type.kicker]
+font = "Permanent Marker"
+size = 80
+color = "accent"
+case = "lower"
+line_height = 1.05
+
+[type.headline]
+font = "Anton"
+size = 168
+case = "upper"
+line_height = 0.98
+
+[type.dek]
+font = "Inter"
+size = 40
+weight = 560
+color = "muted"
+line_height = 1.25
+
+[type.title]
+font = "Anton"
+size = 112
+case = "upper"
+line_height = 1.0
+
+[type.body]
+font = "Inter"
+size = 40
+weight = 430
+color = "muted"
+bold_weight = 760
+bold_color = "ink"
+line_height = 1.36
+
+[type.label]
+font = "JetBrains Mono"
+size = 28
+weight = 700
+case = "upper"
+tracking = 0.04
+
+[type.number]
+font = "Permanent Marker"
+size = 84
+color = "accent"

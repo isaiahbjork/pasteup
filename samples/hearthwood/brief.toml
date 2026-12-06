@@ -1,0 +1,9 @@
+brand = "Hearthwood Coffee"
+topic = "Better pour-over at home without buying more gear"
+audience = "people who own a dripper and a kettle and still make flat, bitter coffee"
+voice = "warm, practical, a little dry; like the person behind the counter at a small roaster"
+cta = "the Ethiopia Guji is this month's roast, link in bio"
+must_mention = ["grind size", "a scale", "water just off the boil", "fresh beans"]
+avoid = ["elevate", "journey", "game changer", "artisanal"]
+preset = "scrapbook"
+seed = 11

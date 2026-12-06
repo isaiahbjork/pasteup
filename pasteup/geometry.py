@@ -59,6 +59,7 @@ class Item:
         self.rgba = rgba.crop(feat.bbox)
         self.alpha = np.asarray(self.rgba)[:, :, 3]
         self.w, self.h = self.rgba.size
+        self.max_height = 1.3 * self.h  # never enlarge a photo more than 1.3x its own pixels
         self.cut_points, self.cut_sides = self._cut_points(sample_step)
         self.focal_points = self._focal_points()
         self._sprites: dict[tuple, tuple[np.ndarray, int]] = {}

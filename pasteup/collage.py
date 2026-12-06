@@ -255,7 +255,7 @@ def _better(a: Report, b: Report) -> bool:
     return a.total < b.total
 
 
-def _propose(state: list[Placement], rng: random.Random, T: float, frame: Frame) -> list[Placement]:
+def _propose(state: list[Placement], rng: random.Random, T: float, frame: Frame, items: dict[str, Item]) -> list[Placement]:
     s = list(state)
     i = rng.randrange(len(s))
     p = s[i]
@@ -266,7 +266,7 @@ def _propose(state: list[Placement], rng: random.Random, T: float, frame: Frame)
         p = replace(p, cy=min(1.3 * frame.height, max(frame.band_top, p.cy + rng.gauss(0, 60 * T + 5))))
     elif r < 0.8:
         h = p.height * math.exp(rng.gauss(0, 0.09 * T + 0.01))
-        p = replace(p, height=min(0.74 * frame.height, max(0.18 * frame.height, h)))
+        p = replace(p, height=min(0.74 * frame.height, items[p.id].max_height, max(0.18 * frame.height, h)))
     elif r < 0.92:
         p = replace(p, angle=max(-10.0, min(10.0, p.angle + rng.choice((-2.0, -1.0, 1.0, 2.0)))))
     else:
@@ -284,7 +284,7 @@ def anneal(state, items, frame, weights, hero, rng, iters, t0=1.0, t1=0.02):
     best, best_r = cur, cur_r
     for k in range(iters):
         T = t0 * (t1 / t0) ** (k / max(1, iters - 1))
-        cand = _propose(cur, rng, T, frame)
+        cand = _propose(cur, rng, T, frame, items)
         r = evaluate(cand, items, frame, weights, hero)
         d = r.total - cur_r.total
         if d < 0 or rng.random() < math.exp(-d / (0.04 * T)):
@@ -329,7 +329,7 @@ def initial_state(group: list[Item], frame: Frame, hero: str | None, rng: random
     out = []
     for i, it in enumerate(order):
         is_hero = it.id == hero or (hero is None and i == n // 2)
-        h = min(0.66 * Hc, max(0.22 * Hc, (0.78 if is_hero else 0.6) * band_h))
+        h = min(0.66 * Hc, it.max_height, max(0.22 * Hc, (0.78 if is_hero else 0.6) * band_h))
         w = h / it.feat.aspect
         sides = it.feat.cut_sides()
         if {"left", "right"} <= sides:
@@ -426,6 +426,7 @@ def _cover_plate(state, rep, pool, by_id, frame, weights, hero, key, notes, iter
         top = max(p.z for p in state)
         new = [replace(p, z=p.z) for p in state]
         h = 0.3 * frame.height
+        h = min(h, plate.max_height)
         new.append(Placement(plate.id, h, float(target[0]), float(max(frame.band_top + h / 2, target[1])), 3.0, top + 1))
         rng = random.Random(key ^ zlib.crc32(plate.id.encode()))
         s2, r2 = anneal(new, by_id, frame, weights, hero, rng, iters // 2, t0=0.5)

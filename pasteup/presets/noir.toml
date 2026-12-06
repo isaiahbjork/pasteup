@@ -1,0 +1,72 @@
+name = "noir"
+description = "Near-black paper, an airy serif with mono labels, photos lit like a gallery wall. Night-time and premium."
+
+[canvas]
+paper = "#0e0e0e"
+grain = 0.22
+
+[colors]
+ink = "#f3efe7"
+muted = "#a8a296"
+accent = "auto"
+tint = "#1b1b1b"
+
+[photo]
+shadow_blur = 40.0
+shadow_opacity = 0.6
+shadow_offset = [0, 22]
+card_border = 0
+
+band_edge = "none"
+
+[collage]
+count = 3
+tilt = 0.0
+type_gap = 48
+
+[type.kicker]
+font = "JetBrains Mono"
+size = 30
+weight = 500
+color = "accent"
+case = "upper"
+tracking = 0.2
+line_height = 1.2
+
+[type.headline]
+font = "Instrument Serif"
+size = 158
+line_height = 0.94
+
+[type.dek]
+font = "Inter"
+size = 38
+weight = 300
+color = "muted"
+line_height = 1.3
+
+[type.title]
+font = "Instrument Serif"
+size = 112
+line_height = 0.98
+
+[type.body]
+font = "Inter"
+size = 38
+weight = 300
+color = "muted"
+bold_weight = 560
+bold_color = "ink"
+line_height = 1.42
+
+[type.label]
+font = "JetBrains Mono"
+size = 25
+weight = 600
+case = "upper"
+tracking = 0.16
+
+[type.number]
+font = "Instrument Serif Italic"
+size = 100
+color = "accent"

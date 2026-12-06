@@ -1,0 +1,59 @@
+"""The copy step: ask the model once, check its answer against the plan and the
+layout, and if something is wrong or doesn't fit, send the exact problems back
+once. A second failure is an error, never silently trimmed text.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import Callable
+
+from ..config import Brief
+from ..plan import DeckCopy, validate
+from .cassette import Recorder, Replay, ReplayMismatch
+from .providers import Anthropic, CopyError, OpenRouter, Response, parse_json
+from .request import build, repair_message
+from .testmodel import TestModel
+
+__all__ = ["write", "Anthropic", "OpenRouter", "Replay", "Recorder", "TestModel", "CopyError", "ReplayMismatch"]
+
+
+def write(
+    brief: Brief,
+    slides: list[str],
+    photos: list[tuple[str, str]],
+    provider,
+    fits: Callable[[DeckCopy], list[str]],
+) -> tuple[DeckCopy, list[Response]]:
+    ids = [pid for pid, _ in photos]
+    req = build(brief, slides, photos)
+    responses = []
+
+    def ask(r):
+        resp = provider.complete(r)
+        responses.append(resp)
+        return resp
+
+    resp = ask(req)
+    copy, problems = validate(parse_json(resp.text), slides, ids)
+    if copy is not None:
+        problems = fits(copy)
+    if problems:
+        history = [{"role": "assistant", "content": resp.text}, {"role": "user", "content": repair_message(problems)}]
+        resp = ask(replace(req, history=history))
+        copy, errors = validate(parse_json(resp.text), slides, ids)
+        if copy is None:
+            raise CopyError("the model's second answer still has problems:\n" + "\n".join(errors))
+        still = fits(copy)
+        if still:
+            raise CopyError("after one round of shortening, this still doesn't fit:\n" + "\n".join(still))
+    copy.source = {
+        "provider": provider.name,
+        "model": responses[-1].model,
+        "requests": len(responses),
+        "input_tokens": sum(r.usage.get("input_tokens") or 0 for r in responses),
+        "output_tokens": sum(r.usage.get("output_tokens") or 0 for r in responses),
+        "cost_usd": round(sum(r.cost_usd or 0 for r in responses), 5),
+        "repaired": len(responses) > 1,
+    }
+    return copy, responses

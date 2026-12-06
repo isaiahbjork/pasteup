@@ -1,0 +1,75 @@
+name = "editorial"
+description = "White paper, a heavy serif hook under a handwritten kicker, soft shadows. Calm, like a magazine page."
+
+[canvas]
+paper = "#ffffff"
+
+[colors]
+ink = "#111111"
+muted = "#4a4a4a"
+accent = "auto"
+tint = "auto"
+
+[photo]
+shadow_blur = 22.0
+shadow_opacity = 0.2
+shadow_offset = [0, 14]
+card_border = 14
+
+[collage]
+count = 3
+tilt = 1.5
+type_gap = 44
+
+[type.kicker]
+font = "Caveat"
+size = 108
+weight = 600
+color = "accent"
+case = "lower"
+line_height = 1.0
+
+[type.headline]
+font = "Fraunces"
+size = 138
+weight = 900
+opsz = 144
+case = "upper"
+line_height = 0.96
+underline = true
+
+[type.dek]
+font = "Instrument Serif"
+size = 62
+color = "muted"
+line_height = 1.08
+
+[type.title]
+font = "Fraunces"
+size = 98
+weight = 800
+opsz = 144
+line_height = 1.0
+
+[type.body]
+font = "Inter"
+size = 41
+weight = 400
+color = "muted"
+bold_weight = 650
+bold_color = "ink"
+line_height = 1.36
+
+[type.label]
+font = "Inter"
+size = 28
+weight = 700
+case = "upper"
+tracking = 0.1
+
+[type.number]
+font = "Fraunces"
+size = 92
+weight = 300
+opsz = 144
+color = "accent"
