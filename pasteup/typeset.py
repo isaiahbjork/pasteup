@@ -60,11 +60,19 @@ def cased(text: str, case: str) -> str:
 
 
 def runs(text: str) -> list[tuple[str, bool]]:
-    """Words with a bold flag; **double asterisks** mark bold."""
-    out = []
+    """Words with a bold flag; **double asterisks** mark bold.
+
+    Punctuation right after a bold run ("**not sweet**.") stays on that word,
+    so it doesn't get a space of its own.
+    """
+    out: list[tuple[str, bool]] = []
     for i, part in enumerate(re.split(r"\*\*", text)):
-        for w in part.split():
-            out.append((w, i % 2 == 1))
+        glued = bool(part) and not part[0].isspace()
+        for j, w in enumerate(part.split()):
+            if j == 0 and glued and out and re.fullmatch(r"[.,;:!?)\u2019\u201d'\"]+", w):
+                out[-1] = (out[-1][0] + w, out[-1][1])
+            else:
+                out.append((w, i % 2 == 1))
     return out
 
 

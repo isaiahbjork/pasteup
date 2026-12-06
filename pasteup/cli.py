@@ -52,11 +52,11 @@ def cmd_analyze(a: argparse.Namespace) -> int:
     from .deck import load_photos
 
     ph = load_photos(Path(a.images), not a.no_vision)
-    print(f"{'photo':<24}{'mask':<8}{'cuts':<22}{'focal':<10}{'aspect':>7}  cover")
+    print(f"{'photo':<24}{'mask':<8}{'cuts':<26}{'focal':<10}{'aspect':>7}  cover")
     for pid, f in ph.features.items():
         ok, why = eligible(ph.items[pid])
-        cuts = ", ".join(sorted(f.cut_sides())) or "-"
-        print(f"{pid[:23]:<24}{f.method:<8}{cuts:<22}{f.focal_source:<10}{f.aspect:7.2f}  {'yes' if ok else 'no: ' + why}")
+        cuts = f.cut_label()
+        print(f"{pid[:23]:<24}{f.method:<8}{cuts:<26}{f.focal_source:<10}{f.aspect:7.2f}  {'yes' if ok else 'no: ' + why}")
     return 0
 
 

@@ -1,0 +1,44 @@
+{
+ "format": 1,
+ "provider": "anthropic",
+ "recorded_at": "2026-12-06T23:45:15Z",
+ "model": "claude-sonnet-5-5",
+ "brief": "brief.toml",
+ "preset": "editorial",
+ "totals": {
+  "requests": 1,
+  "input_tokens": 8613,
+  "output_tokens": 1664,
+  "cost_usd": 0.03387
+ },
+ "exchanges": [
+  {
+   "request": {
+    "system": "29f51e6b3d11fa59",
+    "text": "f21a251a4d3200f2",
+    "schema": "96690e5fc28e1e83",
+    "history": "4f53cda18c2baa0c",
+    "photo:barrier-cream": "2348f9ba02e18350@640q80",
+    "photo:ceramide-serum": "4ed68c55b43b3995@640q80",
+    "photo:cream-selfie": "d815ede29e6f4970@640q80",
+    "photo:cream-texture": "2535f74c76c9c3d1@640q80",
+    "photo:oat-cleanser": "61b64aaeb7694bf1@640q80",
+    "photo:serum-drop": "3ad65e2f880aee7b@640q80",
+    "photo:serum-portrait": "98f7ac7db2433949@640q80",
+    "photo:spf-fluid": "dd836472f8da420f@640q80",
+    "photo:spf-morning": "db12c61cc6078865@640q80",
+    "photo:towel-routine": "de7f7a4a611a87d6@640q80"
+   },
+   "response": {
+    "text": "{\"images\":[{\"id\":\"barrier-cream\",\"subject\":\"open jar of Dew Theory barrier cream with white lid leaning beside it, soft shadows\",\"kind\":\"product\",\"alt\":\"Frosted jar of Dew Theory barrier cream, 50 ml, lid propped against it on a warm cream background.\"},{\"id\":\"ceramide-serum\",\"subject\":\"frosted blue dropper bottle of ceramide serum with the dropper laid beside it\",\"kind\":\"product\",\"alt\":\"Dew Theory ceramide serum, 30 ml, in a frosted bottle with its dropper resting on pale blue.\"},{\"id\":\"cream-selfie\",\"subject\":\"smiling man in grey tee holding open barrier cream jar and lid in a bathroom\",\"kind\":\"person\",\"alt\":\"A man in a bathroom holds an open jar of Dew Theory barrier cream toward the camera, smiling slightly.\"},{\"id\":\"cream-texture\",\"subject\":\"thick white swipe of barrier cream on beige surface, open jar and spatula behind\",\"kind\":\"texture\",\"alt\":\"A rich, creamy smear of barrier cream in the foreground with the open jar and spatula blurred behind it.\"},{\"id\":\"oat-cleanser\",\"subject\":\"sage green tube of oat milk cleanser with water droplets on pale green background\",\"kind\":\"product\",\"alt\":\"Dew Theory oat milk cleanser, 150 ml, in a sage green tube with white cap and water droplets.\"},{\"id\":\"serum-drop\",\"subject\":\"hands holding a dropper over an open palm as a drop falls, serum bottle behind\",\"kind\":\"hands\",\"alt\":\"One hand squeezes a dropper so a serum drop falls toward the other open palm, bottle in the background.\"},{\"id\":\"serum-portrait\",\"subject\":\"freckled woman with closed eyes holding ceramide serum bottle beside her face\",\"kind\":\"person\",\"alt\":\"A freckled woman with eyes closed in soft sunlight holds a bottle of Dew Theory ceramide serum by her cheek.\"},{\"id\":\"spf-fluid\",\"subject\":\"peach bottle of SPF 40 fluid with white flip cap on peach background\",\"kind\":\"product\",\"alt\":\"Dew Theory SPF 40 fluid, 50 ml, in a frosted peach bottle with a white cap and water droplets.\"},{\"id\":\"spf-morning\",\"subject\":\"woman at a mirror dabbing sunscreen on her cheek, holding the SPF bottle\",\"kind\":\"person\",\"alt\":\"A woman in warm morning light smooths a dot of sunscreen onto her cheek while holding the SPF 40 fluid bottle.\"},{\"id\":\"towel-routine\",\"subject\":\"woman in robe and hair towel pressing her face with both hands, products on the counter\",\"kind\":\"person\",\"alt\":\"A woman in a robe and hair towel presses her palms to her cheeks at a bathroom sink lined with products.\"}],\"hero\":\"serum-portrait\",\"slides\":{\"cover\":{\"kicker\":\"when the heating's on\",\"headline\":\"tight, flaky skin?\",\"dek\":\"three steps. no ten-step shelf. just a calmer barrier by morning.\"},\"feature\":{\"image\":\"towel-routine\",\"headline\":\"heating season is hard on a dry barrier\",\"body\":\"when the heating comes on, skin can go tight and flaky fast. the fix isn't more products. it's a **short routine that cleans gently, then supports your barrier**. three steps, same order every night, nothing to remember beyond that.\"},\"steps\":{\"headline\":\"the three-step barrier routine\",\"steps\":[{\"image\":\"oat-cleanser\",\"label\":\"cleanse\",\"note\":\"oat milk cleanser washes off the day gently\"},{\"image\":\"ceramide-serum\",\"label\":\"serum\",\"note\":\"ceramide serum goes on while skin is damp\"},{\"image\":\"barrier-cream\",\"label\":\"seal\",\"note\":\"barrier cream locks it all in overnight\"}]},\"band\":{\"image\":\"spf-morning\",\"headline\":\"mornings are even simpler than nights\",\"points\":[\"rinse with the oat milk cleanser if you like\",\"serum and barrier cream, same as night\",\"finish with SPF 40 fluid before you go out\"]},\"note\":{\"headline\":\"cleanse gently, add ceramides, seal it in, repeat.\",\"sub\":\"that's the whole routine\",\"label\":\"tl;dr\",\"lines\":[\"three products: cleanser, serum, cream. in that order.\",\"add SPF 40 fluid in the morning. that's it.\"],\"image\":\"cream-texture\"},\"close\":{\"image\":\"barrier-cream\",\"headline\":\"keep it short. keep it calm.\",\"line\":\"start with the three steps tonight and see how your skin feels.\",\"cta\":\"all three linked in bio\"}},\"caption\":\"a three-step barrier routine for skin that goes tight and flaky once the heating comes on: oat milk cleanser, ceramide serum, barrier cream. SPF 40 fluid in the morning. linked in bio.\",\"hashtags\":[\"dryskin\",\"sensitiveskin\",\"barrierrepair\",\"skincareroutine\",\"winterskincare\",\"simpleskincare\"]}",
+    "model": "claude-sonnet-5-5",
+    "usage": {
+     "input_tokens": 8613,
+     "output_tokens": 1664
+    },
+    "stop_reason": "end_turn",
+    "cost_usd": 0.033866
+   }
+  }
+ ]
+}

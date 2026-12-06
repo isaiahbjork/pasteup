@@ -1,0 +1,46 @@
+{
+ "format": 1,
+ "provider": "anthropic",
+ "recorded_at": "2026-12-06T23:45:50Z",
+ "model": "claude-sonnet-5-5",
+ "brief": "brief.toml",
+ "preset": "scrapbook",
+ "totals": {
+  "requests": 1,
+  "input_tokens": 9479,
+  "output_tokens": 1934,
+  "cost_usd": 0.0383
+ },
+ "exchanges": [
+  {
+   "request": {
+    "system": "29f51e6b3d11fa59",
+    "text": "d052e468ad2bc05f",
+    "schema": "221705a9f71a5c11",
+    "history": "4f53cda18c2baa0c",
+    "photo:colombia-bag": "aacb6dba6a0d39e7@640q80",
+    "photo:cupping-table": "02a704e68bc1aae4@640q80",
+    "photo:ethiopia-bag": "5994d657dcfc080b@640q80",
+    "photo:guatemala-bag": "9c3285d73e15ce7c@640q80",
+    "photo:hand-grinder": "5ab0448178f9e0e1@640q80",
+    "photo:held-bag": "d1e3305b7fe67e38@640q80",
+    "photo:open-bag": "2f44f79d738cad79@640q80",
+    "photo:paper-filters": "063c866e5b175757@640q80",
+    "photo:pour-over": "f53ccef7f9e85b9e@640q80",
+    "photo:roaster-drum": "854e4934536d587f@640q80",
+    "photo:spilled-beans": "c023e09d05837a4b@640q80",
+    "photo:stoneware-mug": "37f493d92e3cd2ef@640q80"
+   },
+   "response": {
+    "text": "{\"images\":[{\"id\":\"colombia-bag\",\"subject\":\"Hearthwood Colombia Huila bag in white paper, brick-red backdrop, beans scattered around\",\"kind\":\"product\",\"alt\":\"A white Hearthwood Colombia coffee bag with a red label stands on a red background, surrounded by loose beans.\"},{\"id\":\"cupping-table\",\"subject\":\"Five white cups of coffee in a row on a linen-covered table, one hand resting\",\"kind\":\"scene\",\"alt\":\"Five small white cups of coffee line a linen runner on a wooden table, a spoon in one, a hand nearby.\"},{\"id\":\"ethiopia-bag\",\"subject\":\"Hearthwood Ethiopia Guji Hambela bag with blue label on slate-blue backdrop, beans scattered\",\"kind\":\"product\",\"alt\":\"A cream Hearthwood Ethiopia Guji Hambela coffee bag with a blue label stands on a blue background with scattered beans.\"},{\"id\":\"guatemala-bag\",\"subject\":\"Hearthwood Guatemala Huehuetenango bag with green label on sage-green backdrop, beans scattered\",\"kind\":\"product\",\"alt\":\"A cream Hearthwood Guatemala coffee bag with a green label stands against a green background with loose beans nearby.\"},{\"id\":\"hand-grinder\",\"subject\":\"Steel hand grinder with walnut handle knob on a tan backdrop, beans scattered\",\"kind\":\"product\",\"alt\":\"A stainless steel hand coffee grinder with a walnut handle stands on a beige surface with a few coffee beans around it.\"},{\"id\":\"held-bag\",\"subject\":\"Person in a gray knit sweater holding a kraft Hearthside bag in one hand\",\"kind\":\"person\",\"alt\":\"Someone in a charcoal knit sweater holds a kraft paper bag of Hearthside coffee with a black label in front of them.\"},{\"id\":\"open-bag\",\"subject\":\"Open Ethiopia bag full of roasted beans with a wooden scoop beside it\",\"kind\":\"product\",\"alt\":\"An open Hearthwood Ethiopia bag shows roasted beans inside, with a small wooden scoop and loose beans on a blue surface.\"},{\"id\":\"paper-filters\",\"subject\":\"Kraft box of Hearthwood size 02 cone filters with several filters fanned in front\",\"kind\":\"product\",\"alt\":\"A brown cardboard box of unbleached cone paper filters with a green label sits beside a small stack of filters.\"},{\"id\":\"pour-over\",\"subject\":\"Hands pouring water from a black gooseneck kettle into a stoneware dripper over a glass server\",\"kind\":\"hands\",\"alt\":\"Hands tilt a black gooseneck kettle, pouring a thin stream into a speckled ceramic dripper above a glass carafe, steam rising.\"},{\"id\":\"roaster-drum\",\"subject\":\"Roaster in an apron watching beans pour from a large drum roaster in a brick room\",\"kind\":\"person\",\"alt\":\"A roaster in an apron stands in a brick workshop as freshly roasted beans spill from a large iron drum roaster.\"},{\"id\":\"spilled-beans\",\"subject\":\"Kenya Gatomboya AA bag lying open with roasted beans spilling out onto a mauve background\",\"kind\":\"product\",\"alt\":\"A kraft Hearthwood Kenya bag lies on a mauve surface, tipped open with roasted beans spilling out above it.\"},{\"id\":\"stoneware-mug\",\"subject\":\"Speckled cream stoneware mug on a tan backdrop with a few beans scattered\",\"kind\":\"product\",\"alt\":\"A handmade speckled cream stoneware mug sits empty on a beige surface with a few coffee beans scattered around it.\"}],\"hero\":\"pour-over\",\"slides\":{\"cover\":{\"kicker\":\"flat, bitter coffee?\",\"headline\":\"Fix your pour-over\",\"dek\":\"You already own the dripper and kettle. Here's what's actually missing.\"},\"feature\":{\"image\":\"pour-over\",\"headline\":\"Most bad pour-over is a grind problem\",\"body\":\"If your cup tastes bitter, the grind is probably too fine. If it's flat and thin, too coarse. Change **one thing at a time, starting with grind size**, and taste after each brew. Your dripper isn't the issue. The coffee is telling you what to adjust.\"},\"steps\":{\"headline\":\"Three free fixes to try today\",\"steps\":[{\"image\":\"hand-grinder\",\"label\":\"Grind fresh\",\"note\":\"Whole beans ground right before you brew\"},{\"image\":\"open-bag\",\"label\":\"Use fresh beans\",\"note\":\"Recently roasted beans taste brighter and sweeter\"},{\"image\":\"paper-filters\",\"label\":\"Rinse filter\",\"note\":\"Hot water first removes any papery taste\"}]},\"band\":{\"image\":\"cupping-table\",\"headline\":\"Small habits that make a better cup\",\"points\":[\"Weigh your coffee and water with a scale\",\"Pour water just off the boil, not rolling\",\"Taste, tweak the grind, brew again\"]},\"note\":{\"headline\":\"Better coffee is mostly grind, water and patience.\",\"sub\":\"no new gear needed\",\"label\":\"tl;dr\",\"lines\":[\"Fresh beans, a scale, and water just off the boil.\",\"Adjust grind size first. Taste. Adjust again.\"],\"image\":\"ethiopia-bag\"},\"close\":{\"image\":\"ethiopia-bag\",\"headline\":\"Try it with something worth tasting\",\"line\":\"This month's roast is the Ethiopia Guji: blueberry, jasmine, lemon curd.\",\"cta\":\"Link in bio\"}},\"caption\":\"Flat, bitter pour-over usually isn't your gear. Fresh beans, a scale, water just off the boil and the right grind go a long way. This month: Ethiopia Guji.\",\"hashtags\":[\"pourover\",\"homebrew\",\"specialtycoffee\",\"coffeetips\",\"hearthwoodcoffee\"]}",
+    "model": "claude-sonnet-5-5",
+    "usage": {
+     "input_tokens": 9479,
+     "output_tokens": 1934
+    },
+    "stop_reason": "end_turn",
+    "cost_usd": 0.038298
+   }
+  }
+ ]
+}

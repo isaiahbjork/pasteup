@@ -32,6 +32,7 @@ class Cut:
     side: str
     segments: list[tuple[int, int]]  # runs along that side, in crop coordinates
     length: int  # pixels of subject touching the frame on that side
+    implied: bool = False  # not cut by the frame, but treated as cut (see implied_bottom)
 
     @property
     def span(self) -> tuple[int, int]:
@@ -66,6 +67,11 @@ class Features:
 
     def cut_sides(self) -> set[str]:
         return {c.side for c in self.cuts}
+
+    def cut_label(self) -> str:
+        """e.g. 'bottom, left' or 'bottom (implied)'; '-' when uncut."""
+        parts = sorted(f"{c.side} (implied)" if c.implied else c.side for c in self.cuts)
+        return ", ".join(parts) or "-"
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -118,6 +124,23 @@ def find_cuts(alpha: np.ndarray, bbox: tuple[int, int, int, int], band: int = 2)
             off = y0 if side in ("left", "right") else x0
             cuts.append(Cut(side, [(a - off, b - off) for a, b in segs], int(length)))
     return cuts
+
+
+def implied_bottom(crop_a: np.ndarray) -> Cut | None:
+    """A person whose body ends inside the photo (behind a sink, a table, a crowd).
+
+    The frame didn't cut them, but a torso that stops in mid-air reads as a
+    mistake just the same, so the bottom of the subject is treated as a cut and
+    has to run off the slide or sit under another photo.
+    """
+    h, w = crop_a.shape
+    band = crop_a[int(h * 0.94) :]
+    line = band.max(axis=0) >= ALPHA_ON
+    segs = _runs(line, max(10, round(0.015 * w)))
+    length = sum(b - a for a, b in segs)
+    if length < 0.25 * w:
+        return None
+    return Cut("bottom", segs, int(length), implied=True)
 
 
 def spectral_saliency(rgb: np.ndarray) -> np.ndarray:
@@ -217,6 +240,10 @@ def analyze(cut: Cutout) -> Features:
     else:
         cuts = find_cuts(alpha, bbox)
     focal, source = focal_region(cut, bbox)
+    if kind == "cutout" and source == "face" and "bottom" not in {c.side for c in cuts}:
+        implied = implied_bottom(crop_a)
+        if implied is not None:
+            cuts.append(implied)
 
     rgb = np.asarray(cut.rgb)[y0:y1, x0:x1].astype(np.float32) / 255.0
     wgt = crop_a.astype(np.float32) / 255.0

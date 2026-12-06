@@ -7,6 +7,7 @@ back to the model with the exact field and room (see copy/__init__.py).
 
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass, field
 
 
@@ -71,6 +72,11 @@ SLIDES: dict[str, dict] = {
 }
 
 KINDS = ("person", "hands", "product", "scene", "texture")
+
+# Seen in real answers: a sentence ends, then junk is stuck on without a space
+# ("...the gear you own.the", "...no new gear required.PLACEHOLDER").
+GLUED = re.compile(r"[a-z0-9)][.!?](['\"\u2019\u201d]?[^\s.!?'\"\u2019\u201d)]+)$")
+PLACEHOLDER = re.compile(r"\b(PLACEHOLDER|TODO|TBD|lorem ipsum)\b", re.I)
 
 
 @dataclass
@@ -153,6 +159,14 @@ def _check(value, spec, path: str, image_ids: set[str], errors: list[str]) -> No
         if not isinstance(value, str) or not value.strip():
             errors.append(f"{path}: expected text")
             return
+        stray = re.findall(r"[{}\[\]<>]", value)
+        if stray:
+            errors.append(f"{path}: contains stray {''.join(sorted(set(stray)))} characters")
+        glued = GLUED.search(value)
+        if glued:
+            errors.append(f"{path}: has {glued.group(1)!r} glued on after the last full stop; end the text at its last word")
+        if PLACEHOLDER.search(value):
+            errors.append(f"{path}: contains a placeholder word")
         n = len(value.replace("**", "").split())
         lo, hi = spec.words
         if n > hi * 1.5 or n < max(1, lo // 2):

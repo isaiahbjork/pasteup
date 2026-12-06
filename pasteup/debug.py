@@ -132,7 +132,11 @@ def overlay(slide, ctx) -> Image.Image:
         status = verify(lay, {p.item.id: p.item for p in slide.photos}, Frame(W, H, [], 0))
     for pid, pts in status.items():
         for cx, cy, by in pts:
-            if 0 <= cx < W and 0 <= cy < H:
+            if by == "off the slide":
+                # pin it to the edge it ran off, so the reader sees where the cut went
+                px, py = min(max(cx, 7), W - 8), min(max(cy, 7), H - 8)
+                d.ellipse((px - 5, py - 5, px + 5, py + 5), fill=GREEN)
+            elif 0 <= cx < W and 0 <= cy < H:
                 c = GREEN if by else RED
                 d.ellipse((cx - 6, cy - 6, cx + 6, cy + 6), fill=c, outline=(255, 255, 255), width=2)
 
@@ -212,7 +216,7 @@ def _with_panel(img: Image.Image, slide, ctx, status, centre) -> Image.Image:
         line("stack, back to front", (150, 150, 150), small, 32)
         for n, p in enumerate(slide.layout.ordered(), 1):
             it = ctx.items[p.id]
-            cuts = "/".join(sorted(it.feat.cut_sides())) or "no cuts"
+            cuts = it.feat.cut_label().replace("-", "no cuts") if it.feat.cuts else "no cuts"
             line(f"{n} {p.id[:20]}", (230, 230, 230), small, 28)
             line(f"   h{p.height:.0f} angle {p.angle:+.0f}  {cuts}", (160, 160, 160), small, 30)
         y += 16
@@ -229,7 +233,7 @@ def _with_panel(img: Image.Image, slide, ctx, status, centre) -> Image.Image:
             y += 16
             line("photos", (150, 150, 150), small, 32)
             for ph in slide.photos:
-                cuts = "/".join(sorted(ph.item.feat.cut_sides())) or "no cuts"
+                cuts = ph.item.feat.cut_label() if ph.item.feat.cuts else "no cuts"
                 line(f"{ph.item.id[:22]}", (230, 230, 230), small, 28)
                 line(f"   {'print' if ph.as_card else 'cutout'}, {cuts}", (160, 160, 160), small, 30)
             if total:
