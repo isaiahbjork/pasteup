@@ -144,7 +144,7 @@ def evaluate(state: list[Placement], items: dict[str, Item], frame: Frame, weigh
     placed: dict[str, np.ndarray] = {}
     reports: list[ItemReport] = []
     cuts_showing = cuts_total = 0
-    focal_pen = buried_pen = offslide = 0.0
+    focal_pen = buried_pen = offslide = cut_distance = 0.0
     xs = np.arange(W)
     mass = mass_x = 0.0
 
@@ -171,9 +171,19 @@ def evaluate(state: list[Placement], items: dict[str, Item], frame: Frame, weigh
             b = frame.bleed
             inside = (pts[:, 0] > b) & (pts[:, 0] < frame.width - b) & (pts[:, 1] > b) & (pts[:, 1] < frame.height - b)
             px, py, _ = _pixels(pts, (H, W))
-            n_show = int((inside & ~above_core[py, px]).sum())
+            showing = inside & ~above_core[py, px]
+            n_show = int(showing.sum())
             cuts_showing += n_show
             cuts_total += len(pts)
+            if n_show:
+                # how far each showing point is from the slide edge its cut faces: a slope
+                # for the search to follow, where a bare count would be flat until the edge
+                far = np.select(
+                    [it.cut_side_codes == 0, it.cut_side_codes == 1, it.cut_side_codes == 2],
+                    [pts[:, 0] / frame.width, 1 - pts[:, 0] / frame.width, pts[:, 1] / frame.height],
+                    1 - pts[:, 1] / frame.height,
+                )
+                cut_distance += float(far[showing].sum())
 
         fp = it.to_canvas(p, it.focal_points)
         px, py, on = _pixels(fp, (H, W))
@@ -195,7 +205,7 @@ def evaluate(state: list[Placement], items: dict[str, Item], frame: Frame, weigh
     outside = sum(1.0 for p in state if not (0 <= p.cx <= frame.width and 0 <= p.cy <= frame.height * 1.25))
 
     violations = {
-        "cuts": (cuts_showing / max(1, cuts_total)) + 0.02 * cuts_showing,
+        "cuts": (cuts_showing / max(1, cuts_total)) + 0.02 * cuts_showing + 2.0 * cut_distance / max(1, cuts_total),
         "type": 10.0 * text_hit,
         "focal": focal_pen,
         "buried": buried_pen,

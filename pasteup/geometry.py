@@ -61,6 +61,8 @@ class Item:
         self.w, self.h = self.rgba.size
         self.max_height = 1.3 * self.h  # never enlarge a photo more than 1.3x its own pixels
         self.cut_points, self.cut_sides = self._cut_points(sample_step)
+        codes = {"left": 0, "right": 1, "top": 2, "bottom": 3}
+        self.cut_side_codes = np.array([codes[s] for s in self.cut_sides], dtype=np.int8)
         self.focal_points = self._focal_points()
         self._sprites: dict[tuple, tuple[np.ndarray, int]] = {}
 
