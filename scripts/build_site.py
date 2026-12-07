@@ -32,11 +32,11 @@ SAMPLES = {  # sample folder: short title for the gallery
 }
 TITLE = "pasteup: editorial TikTok slideshows from a folder of photos"
 DESCRIPTION = (
-    "Three Glass slideshows made by pasteup from the photos in Glass's own posted decks. The cover collage is "
-    "solved from the photos themselves, the copy was written by Claude and checked against the layout."
+    "Three Glass skincare slideshows made by pasteup. The cover collage is solved from the photos themselves, "
+    "the copy was written by Claude and checked against the layout."
 )
 NOTES = {
-    "glass-night": "The first answer ended the cover line with “before you touch your face.pm” and gave the close an 11-word call to action. Both went back in one repair turn; the second answer is the one on the slides.",
+    "glass-night": "In the first answer the cover line ran on into a repeated, unspaced loop (24 words for a 6 to 14 word line), the feature body ended in a stray “{}”, and the call to action ran to 11 words. All three went back in one repair turn; the second answer is the one on the slides.",
 }
 
 esc = html.escape
@@ -141,7 +141,7 @@ def page(decks: list[dict], signature_svg: str) -> str:
   <div>
     <div class="brand mono">pasteup</div>
     <h1>Editorial TikTok slideshows from a folder of photos.</h1>
-    <p class="lede">The cover collage is laid out by a constraint solver from the photos themselves: where each subject was cropped by its frame, where its face is, how heavy it reads. The copy is written by Claude and checked against the layout before anything is drawn. The photos come from slideshows Glass, a skincare app, posted on TikTok; these three decks were rendered from them by this site's build, from recorded runs (${total:.2f} of model time in all), with no API key.</p>
+    <p class="lede">The cover collage is laid out by a constraint solver from the photos themselves: where each subject was cropped by its frame, where its face is, how heavy it reads. The copy is written by Claude and checked against the layout before anything is drawn. The photos are Glass's own (a skincare app): cut-outs from its posted TikTok slideshows, its app screens, product renders and video stills. These three decks were rendered from them by this site's build, from recorded runs (${total:.2f} of model time in all), with no API key.</p>
   </div>
   <div class="links"><a class="btn primary" href="{REPO}">Code on GitHub</a><a class="btn" href="{REPO}#how-the-collage-is-solved">How the collage is solved</a></div>
 </header>
@@ -155,7 +155,7 @@ def page(decks: list[dict], signature_svg: str) -> str:
 </section>
 </main>
 <footer>
-  <p>The code is MIT licensed. The example photos and slides on this page are not: they come from Glass's own marketing, are shown only to demonstrate the tool, and the products, brands and people in them belong to their owners (see <a href="{REPO}/blob/main/NOTICE">NOTICE</a>). Fonts are OFL or Apache licensed and ship with the tool.</p>
+  <p>The code is MIT licensed. The example photos and slides on this page are not: they come from Glass's own marketing, are shown only to show what the tool does, and the products, brands and people in them belong to their owners (see <a href="{REPO}/blob/main/NOTICE">NOTICE</a>). Fonts are OFL or Apache licensed and ship with the tool.</p>
   <a class="sig" href="https://isaiahbjork.com" aria-label="Built by Isaiah Bjorklund">{signature_svg}</a>
 </footer>
 <script>{JS}</script>

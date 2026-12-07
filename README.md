@@ -8,7 +8,7 @@ Put product and lifestyle photos in a folder and write a short brief. pasteup cu
 
 ![Three six-slide Glass decks flipping side by side: a skincare SPF deck in the editorial preset, a chin-breakout deck in the scrapbook preset, a night-routine deck in the noir preset](docs/slides.gif)
 
-The three sample decks use the photos from slideshows that Glass, the author's skincare app, posted on TikTok. CI renders them with `pasteup make` from those photos, their cached cutouts and recorded Claude runs, with no API key. The copy on the slides is what `claude-sonnet-5-5` wrote; the three runs cost $0.16 together.
+The three sample decks are made from Glass's own material: Glass is the author's skincare app, and the photos are cut-outs from its posted TikTok slideshows, its app screens, its product renders and stills from its video creative. CI renders them with `pasteup make` from those photos, their cached cutouts and recorded Claude runs, with no API key. The copy on the slides is what `claude-sonnet-5-5` wrote; the three runs cost $0.16 together.
 
 ## Quickstart
 
@@ -57,10 +57,10 @@ The code is MIT licensed. The sample photos and the slides made from them are no
 
 ## Why it's built this way
 
-- **The layout is solved, not templated.** A template puts photo 1 at the left and photo 2 at the right; it can't know that photo 2 was cropped at its right edge and will show a hard line in the middle of the slide. A small search over five numbers per photo, with constraints measured in pixels, can.
+- **The layout is solved, not templated.** A template can't know that photo 2 was cropped at its right edge and will show a hard line mid-slide. A small search over five numbers per photo, with constraints measured in pixels, can.
 - **Masks at full frame size.** Where a subject meets the edge of its photo is the most important fact about it. Cropping the mask to the subject, as most cutout tools do, throws that away.
 - **Text is checked before anything is drawn.** The model's answer is validated and set at the preset's real type sizes; problems go back to the model once with exact messages. Nothing is trimmed to fit.
-- **Recorded runs.** CI, the tests and the gallery replay real Claude answers, fingerprinted against the request, so the demo is the real output and a change to the prompt shows up as a failed replay, not a silent drift.
+- **Recorded runs.** CI, the tests and the gallery replay real Claude answers, fingerprinted against the request, so the gallery is the real output and a prompt change shows up as a failed replay.
 - **Two runtime dependencies.** Pillow and NumPy. Vision ships with macOS; there's no model download and no GPU.
 
 ## How the collage is solved
@@ -79,9 +79,9 @@ Apple Vision's subject lifting (`VNGenerateForegroundInstanceMaskRequest`, the m
 A photo cut by the top of its frame can't go on the cover, because the type sits above the collage and nothing could hide that edge. `pasteup analyze` prints all of this per photo, with the reason when one is left out:
 
 ```
-photo                   mask    cuts                      focal      aspect  cover
-balm-emulsify-closeup   vision  bottom, left, right, top  saliency     1.78  no: cut by the top of its frame; the type sits above the collage, so that edge can't be hidden
-silk-pyjamas-bed        vision  bottom, right             face         1.93  yes
+photo                  mask    cuts                         focal      aspect  cover
+balm-emulsify-closeup  vision  bottom, left, right, top     saliency     1.78  no: cut by the top of its frame; the type sits above the collage, so that edge can't be hidden
+silk-pyjamas-bed       vision  bottom, right                face         1.93  yes
 ```
 
 ### 2. The problem
@@ -123,12 +123,12 @@ Hard constraints enter the same sum as penalties weighted by 20. The cut penalty
 
 ![Three stages of the search on Glass photos: three cut-outs in a row with 174 cut points showing; after 120 steps, 157; after 1,520 steps the hero is big and in front, every cut is off the slide or under a photo, and the energy has fallen from 104.6 to 0.9](docs/search.jpg)
 
-1. Rank the eligible photos (the hero, faces, colour, a full mask). Photos the copy already put on an inner slide are left out, unless the rest can't make a clean cover.
+1. Rank the eligible photos (the hero, faces, colour, a full mask). Photos the copy already put on an inner slide are left out; if the rest can't make a clean cover, they come back one at a time.
 2. For every group of 3 (or the preset's count) that includes the hero, start each photo against the edge its cuts point at (a left cut hangs off the left edge, a bottom cut sits on the bottom), then anneal for 160 steps. Moves: shift, scale, rotate by a degree or two, swap two photos in the stack.
 3. Anneal the best three groups for 1,100 more steps and keep the best.
 4. If a cut still shows, slide an uncut photo over it as a cover plate and anneal again. If nothing works, render the closest layout and say which photo's cut or focal region is the problem, in the manifest and the debug panel.
 
-Every random choice is seeded from the photo ids and the brief's seed, so the same inputs give the same layout; a test checks it. The layout found at 1/5 scale is checked again at full size, point by point, and that check is what the debug view draws. A whole deck takes 10 to 25 seconds on an M-series Mac.
+Every random choice is seeded from the photo ids and the brief's seed, so the same inputs give the same layout; a test checks it. The layout found at 1/5 scale is checked again at full size, point by point, and that check is what the debug view draws. A whole deck takes 10 to 30 seconds on an M-series Mac; more when the cover has to fall back to photos from inside the deck.
 
 ### 4. The debug view
 
@@ -154,7 +154,7 @@ flowchart LR
 
 The model sees every photo and the brief, and answers to a JSON schema built from the slide plan: a line about each photo (what's in it, its kind, alt text), the hero for the cover, the text of each slide, the photo for each inner slide, a caption and hashtags. The schema only offers photos that can do the job: the hero comes from the photos that can go on the cover, and the full-bleed band from photos with a background of their own. Structured outputs keep the shape right; pasteup checks the rest.
 
-- **Validation** checks photo ids, word ranges, `must_mention` and `avoid` from the brief, the same photo twice on a slide or on two slides in a row, the hero coming back inside, and text that real answers got wrong: a stray brace (`...the one that counts.}`), a placeholder word, and words glued on after the last full stop (`...before you touch your face.pm`). The brace and the glued-on text both turned up in live runs while the samples were made (the second is in glass-night's recording); "4 p.m." is not flagged.
+- **Validation** checks photo ids, word ranges, `must_mention` and `avoid` from the brief, the same photo twice on a slide or on two slides in a row, the hero coming back inside, and text that real answers got wrong: stray braces (`...when you're actually there for it.{}`), a placeholder word, and words glued on after the last full stop (`...before you touch your face.pm`). Both turned up in live runs while the samples were made; the braces are in glass-night's recording. "4 p.m." is not flagged.
 - **Fit** sets every field in its actual box at the preset's sizes. Headlines may shrink to 72% of their size and body text to 80%; body text wraps around the photo's outline. Whatever still doesn't fit is reported as, for example, `slides.feature.body: 6 words didn't fit around the photo at 33px`.
 - **One repair turn** sends those messages back with the model's own answer. If the second answer still fails, `make` stops with the list. It never trims a sentence to make it fit.
 
@@ -164,13 +164,13 @@ Each sample has one real run, recorded on 2026-12-07 (UTC) with `claude-sonnet-5
 
 | Deck | Preset | Photos | Requests | Input tokens | Output tokens | Cost |
 |---|---|---:|---:|---:|---:|---:|
-| [glass-spf](samples/glass-spf/recording.json): skipping SPF undoes the serums | editorial | 14 | 1 | 10,637 | 1,956 | $0.041 |
-| [glass-breakouts](samples/glass-breakouts/recording.json): chin breakouts run three to seven days late | scrapbook | 12 | 1 | 9,434 | 1,754 | $0.036 |
-| [glass-night](samples/glass-night/recording.json): the night routine starts with the phone | noir | 13 | 2 | 20,713 | 3,795 | $0.079 |
+| [glass-spf](samples/glass-spf/recording.json): skipping SPF undoes the serums | editorial | 14 | 1 | 10,683 | 1,895 | $0.040 |
+| [glass-breakouts](samples/glass-breakouts/recording.json): chin breakouts run three to seven days late | scrapbook | 12 | 1 | 9,480 | 1,754 | $0.037 |
+| [glass-night](samples/glass-night/recording.json): the night routine starts with the phone | noir | 13 | 2 | 20,892 | 3,855 | $0.080 |
 
-glass-night took two requests. The first answer ended the cover line with `before you touch your face.pm` and gave the close an 11-word call to action where the schema asks for 2 to 6; the repair turn named both, and the second answer is the one on the slides. Both exchanges are in the recording.
+glass-night took two requests. In the first answer the cover line ran on into a repeated, unspaced loop (`...isn't a product.that's step zero.much quieter than ten steps.I mean three.` twice, 24 words where the schema asks for 6 to 14), the feature body ended in a stray `{}`, and the close's call to action ran to 11 words. The repair turn named all three, and the second answer is the one on the slides. Both exchanges are in the recording.
 
-A recording keeps each response with its usage and cost, and a fingerprint of each part of the request: the system prompt, the brief text, the schema, the repair turn, and each photo (the source file's SHA-256, so a different Pillow version doesn't break replays). It holds no key and no headers; a test checks. When a replayed request no longer matches, the error says what changed: `recording.json, exchange 1: the brief or the slide list changed; photo robe-touch-face was changed. Record again to update it.`
+A recording keeps each response with its usage and cost, and a fingerprint of each part of the request (system prompt, brief, schema, repair turn, and each photo's source SHA-256). It holds no key and no headers; a test checks. A replay that no longer matches says what changed: `recording.json, exchange 1: the brief or the slide list changed; photo robe-touch-face was changed. Record again to update it.`
 
 ## Presets
 
@@ -199,7 +199,7 @@ size = 168
 case = "upper"
 ```
 
-A new look for a client is a new file: `pasteup make ... --preset ./client.toml`. The accent colour is picked from the photos unless the preset sets one. Fonts are bundled (OFL, and Apache 2.0 for Permanent Marker); variable axes such as weight and optical size are set per style.
+A new look for a client is a new file: `pasteup make ... --preset ./client.toml`. The accent colour is picked from the photos (at 4.5:1 contrast with the paper) unless the preset sets one.
 
 ## Slides
 
@@ -224,12 +224,12 @@ Type stays inside TikTok's photo-mode safe area for 1080x1920: clear of the top 
   "size": [1080, 1920],
   "slides": [
     {"index": 1, "kind": "cover", "file": "01-cover.png", "debug": "debug/01-cover.png",
-     "text": "BEFORE THE SKINCARE / phone down first / the night routine starts a few minutes before you touch your face.",
-     "photos": ["body-oil-robe", "steamy-mirror-towel", "three-step-vanity"], "alt": "... Photos: A woman wrapped in a dark red towel ..."}
+     "text": "BEFORE THE SKINCARE / phone down first / the best part of your night routine isn’t a product.",
+     "photos": ["body-oil-robe", "morning-book-bed", "three-step-vanity"], "alt": "... Photos: A woman wrapped in a burgundy towel ..."}
   ],
-  "caption": "the night routine starts before the skincare. phone down, three steps, a clean pillowcase, then sleep. build yours in Glass, free on the App Store.",
-  "hashtags": ["nightroutine", "skincareroutine", "cleansingbalm", "donotdisturb", "eveningwinddown"],
-  "copy": {"provider": "replay", "model": "claude-sonnet-5-5", "requests": 2, "input_tokens": 20713, "output_tokens": 3795, "cost_usd": 0.07938, "repaired": true},
+  "caption": "the night routine starts before the skincare. phone on do not disturb, cleansing balm, three steps, a clean pillowcase. then sleep. build yours in Glass, free on the App Store.",
+  "hashtags": ["nightroutine", "skincareroutine", "cleansingbalm", "slowevening", "winddown"],
+  "copy": {"provider": "replay", "model": "claude-sonnet-5-5", "requests": 2, "input_tokens": 20892, "output_tokens": 3855, "cost_usd": 0.08033, "repaired": true},
   "cover": {"frame": {...}, "placements": [...], "report": {"feasible": true, "energy": {...}, "violations": {...}}, "notes": [...]},
   "photos": [{"id": "body-oil-robe", "method": "vision", "cut_sides": ["bottom", "left", "right"], "focal_source": "face", ...}]
 }
@@ -268,7 +268,7 @@ Runtime dependencies are Pillow and NumPy; the Anthropic SDK is an optional extr
 
 ## Tests
 
-`pytest`: 40 tests, about 30 seconds, no key. They cover cut detection and the implied bottom cut on synthetic masks, the transform against a rendered marker pixel, the solver (every cut hidden at full size, the type clear, the same layout for the same seed, a clear error when no photo can go on the cover), typesetting and overflow messages, every validation rule and the repair turn, record and replay, both providers against stubs and fixtures, and one deck end to end from its recording. CI runs them on Linux, where Vision isn't available, then builds a deck from its recording and one with the test model.
+`pytest`: 47 tests, about 30 seconds, no key: cut detection, the shared transform, the solver's constraints, seeding and cap, typesetting (leading, lone words, quotes, overflow), every copy check and the repair turn, record and replay, both providers against stubs, and one deck end to end from its recording. CI runs them on Linux, where Vision isn't available, then builds a deck from its recording and one with the test model.
 
 ## Limits
 

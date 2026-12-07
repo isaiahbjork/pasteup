@@ -62,15 +62,17 @@ def analysis_figure():
         d.rectangle(((fx0 + x0) * s, (fy0 + y0) * s, (fx1 + x0) * s, (fy1 + y0) * s), outline=AMBER, width=4)
         label = f"{pid}\ncut: {feat.cut_label()}\nfocal: {feat.focal_source}"
         tiles.append((im, label))
-    W = sum(t.width for t, _ in tiles) + 24 * (len(tiles) + 1)
+    probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    cols = [max(im.width, round(probe.multiline_textbbox((0, 0), label, font=f(17), spacing=6)[2])) for im, label in tiles]
+    W = sum(cols) + 36 * (len(tiles) + 1)
     H = max(t.height for t, _ in tiles) + 110
     out = Image.new("RGB", (W, H), (255, 255, 255))
     d = ImageDraw.Draw(out)
-    x = 24
-    for im, label in tiles:
+    x = 36
+    for (im, label), cw in zip(tiles, cols):
         out.paste(im, (x, 20), im)
         d.multiline_text((x, 20 + im.height + 12), label, font=f(17), fill=(40, 40, 40), spacing=6)
-        x += im.width + 24
+        x += cw + 36
     out.save(ROOT / "docs" / "analysis.jpg", quality=86)
 
 
