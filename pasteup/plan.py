@@ -240,7 +240,7 @@ def _brief_checks(data: dict, slides: list[str], must: list[str], avoid: list[st
     return errors
 
 
-def _repeats(data: dict, slides: list[str], n_photos: int) -> list[str]:
+def _repeats(data: dict, slides: list[str], n_photos: int, full_ids: list[str] | None = None) -> list[str]:
     """The same photo twice on one slide, or on two slides in a row, or the cover's
     hero again inside. A product can come back later in the deck (a step, then the
     close); back to back it reads as a mistake. Skipped when there are too few photos."""
@@ -257,7 +257,8 @@ def _repeats(data: dict, slides: list[str], n_photos: int) -> list[str]:
         ]
         here: set[str] = set()
         for path, pid in slots:
-            if pid == data.get("hero") and n_photos >= 8:
+            only_choice = k == "band" and full_ids and set(full_ids) <= {pid}  # nothing else could go there
+            if pid == data.get("hero") and n_photos >= 8 and not only_choice:
                 errors.append(f"{path}: {pid} is the cover's hero; keep it for the cover and use a different photo here")
             elif pid in here:
                 errors.append(f"{path}: {pid} is already on this slide; use a different photo")
@@ -303,7 +304,7 @@ def validate(
     if not str(data.get("caption", "")).strip():
         errors.append("caption: missing")
     if not errors:
-        errors += _repeats(data, slides, len(image_ids))
+        errors += _repeats(data, slides, len(image_ids), full_ids)
         errors += _brief_checks(data, slides, list(must), list(avoid))
     if errors:
         return None, errors

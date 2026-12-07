@@ -62,8 +62,12 @@ class TestModel:
         words = topic.rstrip(".").split()
         label = lambda pid: pid.replace("-", " ")
         slides_wanted = list(req.schema["properties"]["slides"]["properties"])
-        # the most constrained slot first: the band may only have a photo with a background
+        # the most constrained slot first (the band may only have a photo with a background),
+        # then the hero from the rest, since it stays on the cover
         band_image = pick_from(slot_enum("band"), "scene", "person") if "band" in slides_wanted else ids[0]
+        heroes = [i for i in req.schema["properties"]["hero"]["enum"] if i not in used] or req.schema["properties"]["hero"]["enum"]
+        hero = next((i for i in people if i in heroes and kinds[i] == "person"), heroes[0])
+        used.add(hero)
         all_slides = {
             "cover": {"kicker": "a quick one", "headline": " ".join(words[:4]), "dek": f"what {brand} would tell a friend, in six slides"},
             "feature": {
@@ -90,8 +94,6 @@ class TestModel:
                 slides[sk][fk] = (slides[sk][fk] + " ") * 6
         must = re.search(r"^Mention: (.+)$", req.text, re.M)
         mentions = f" Covers {must.group(1).replace(';', ',')}." if must else ""
-        heroes = req.schema["properties"]["hero"]["enum"]
-        hero = next((i for i in people if i in heroes and kinds[i] == "person"), heroes[0])
         data = {
             "images": [{"id": i, "subject": label(i), "kind": kinds[i], "alt": f"Photo: {label(i)}"} for i in ids],
             "hero": hero,
