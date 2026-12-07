@@ -2,7 +2,7 @@
 
 Word limits are guidance for the model; whether text really fits is measured by
 the typesetter against the preset's fonts, and anything that doesn't fit goes
-back to the model with the exact field and room (see copy/__init__.py).
+back to the model with the exact field and room (see writer/__init__.py).
 """
 
 from __future__ import annotations
@@ -74,8 +74,9 @@ SLIDES: dict[str, dict] = {
 KINDS = ("person", "hands", "product", "scene", "texture")
 
 # Seen in real answers: a sentence ends, then junk is stuck on without a space
-# ("...the gear you own.the", "...no new gear required.PLACEHOLDER").
-GLUED = re.compile(r"[a-z0-9)][.!?](['\"\u2019\u201d]?[^\s.!?'\"\u2019\u201d)]+)$")
+# ("...the gear you own.the", "...required.PLACEHOLDER", "...you already own.,'", a
+# zero-width space). Anything after the final stop other than closing quotes counts.
+GLUED = re.compile(r"[a-z0-9)][.!?](?!['\"\u2019\u201d)\]]*$)(?![A-Za-z]{1,2}\.$)(\S+)$")  # "4 p.m." is fine
 PLACEHOLDER = re.compile(r"\b(PLACEHOLDER|TODO|TBD|lorem ipsum)\b", re.I)
 
 
@@ -124,8 +125,11 @@ def _object(fields_: dict, image_ids: list[str]) -> dict:
     }
 
 
-def schema(slides: list[str], image_ids: list[str]) -> dict:
-    """JSON schema for the model's whole answer, for the slides this preset uses."""
+def schema(slides: list[str], image_ids: list[str], hero_ids: list[str] | None = None) -> dict:
+    """JSON schema for the model's whole answer, for the slides this preset uses.
+
+    `hero_ids`: the photos that can carry the cover collage (see collage.eligible);
+    the model only chooses among those."""
     return {
         "type": "object",
         "properties": {
@@ -144,7 +148,7 @@ def schema(slides: list[str], image_ids: list[str]) -> dict:
                     "additionalProperties": False,
                 },
             },
-            "hero": {"type": "string", "enum": image_ids, "description": "the photo the cover collage is built around"},
+            "hero": {"type": "string", "enum": hero_ids or image_ids, "description": "the photo the cover collage is built around"},
             "slides": _object({k: SLIDES[k] for k in slides}, image_ids),
             "caption": {"type": "string", "description": "the post caption (100-220 characters), no hashtags in it"},
             "hashtags": {"type": "array", "items": {"type": "string"}, "description": "3 to 6 hashtags without the #"},
@@ -191,7 +195,69 @@ def _check(value, spec, path: str, image_ids: set[str], errors: list[str]) -> No
                 _check(value[k], sub, f"{path}.{k}", image_ids, errors)
 
 
-def validate(data: dict, slides: list[str], image_ids: list[str]) -> tuple[DeckCopy | None, list[str]]:
+STOPWORDS = {"a", "an", "the", "of", "in", "on", "to", "with", "and", "or", "for", "your", "my"}
+
+
+def _norm(text: str) -> str:
+    return " " + re.sub(r"[^a-z0-9]+", " ", text.replace("**", "").lower()).strip() + " "
+
+
+def _strings(v) -> list[str]:
+    if isinstance(v, str):
+        return [v]
+    if isinstance(v, list):
+        return [s for x in v for s in _strings(x)]
+    if isinstance(v, dict):
+        return [s for k, x in v.items() if k != "image" for s in _strings(x)]
+    return []
+
+
+def _brief_checks(data: dict, slides: list[str], must: list[str], avoid: list[str]) -> list[str]:
+    errors = []
+    texts = {f"slides.{k}": " ".join(_strings(data["slides"][k])) for k in slides}
+    texts["caption"] = str(data.get("caption", ""))
+    everything = _norm(" ".join(texts.values()))
+    words = set(everything.split())
+    for phrase in must:
+        # every content word of the phrase somewhere in the deck: "a scale" is met by
+        # "weigh it on a kitchen scale", "SPF 40" by "SPF 40 fluid"
+        need = [w for w in _norm(phrase).split() if w not in STOPWORDS]
+        missing = [w for w in need if w not in words]
+        if missing:
+            errors.append(f"the brief says to mention '{phrase}', and no slide or the caption does ('{' '.join(missing)}' is missing)")
+    for phrase in avoid:
+        hits = [where for where, t in texts.items() if _norm(phrase) in _norm(t)]
+        if hits:
+            errors.append(f"{hits[0]}: uses '{phrase}', which the brief says never to use")
+    return errors
+
+
+def _repeats(data: dict, slides: list[str], n_photos: int) -> list[str]:
+    """The same photo twice on the inner slides, when there are enough photos to avoid it."""
+    seen: dict[str, str] = {}
+    errors = []
+    slots = []
+    for k in slides:
+        if k == "cover":
+            continue
+        f = data["slides"][k]
+        if "image" in f:
+            slots.append((f"slides.{k}.image", f["image"]))
+        for i, st in enumerate(f.get("steps", [])):
+            slots.append((f"slides.{k}.steps[{i}].image", st.get("image")))
+    if n_photos < len(slots):
+        return []
+    for path, pid in slots:
+        if pid in seen:
+            errors.append(f"{path}: {pid} is already on {seen[pid]}; use a different photo")
+        else:
+            seen[pid] = path
+    return errors
+
+
+def validate(
+    data: dict, slides: list[str], image_ids: list[str], *, must: list[str] = (), avoid: list[str] = (), hero_ids: list[str] | None = None
+) -> tuple[DeckCopy | None, list[str]]:
     """Turn the model's JSON into DeckCopy, or say exactly what is wrong with it."""
     errors: list[str] = []
     ids = set(image_ids)
@@ -202,8 +268,9 @@ def validate(data: dict, slides: list[str], image_ids: list[str]) -> tuple[DeckC
     missing = [i for i in image_ids if i not in seen]
     if missing:
         errors.append(f"images: no entry for {', '.join(missing)}")
-    if data.get("hero") not in ids:
-        errors.append(f"hero: {data.get('hero')!r} is not one of the photo ids")
+    heroes = set(hero_ids or image_ids)
+    if data.get("hero") not in heroes:
+        errors.append(f"hero: {data.get('hero')!r} can't carry the cover; choose one of {', '.join(sorted(heroes))}")
     sl = data.get("slides") or {}
     for k in slides:
         if k not in sl:
@@ -211,10 +278,13 @@ def validate(data: dict, slides: list[str], image_ids: list[str]) -> tuple[DeckC
         else:
             _check(sl[k], SLIDES[k], f"slides.{k}", ids, errors)
     tags = data.get("hashtags")
-    if not isinstance(tags, list) or not 1 <= len(tags) <= 8:
-        errors.append("hashtags: expected 3 to 6")
+    if not isinstance(tags, list) or not 3 <= len(tags) <= 6:
+        errors.append(f"hashtags: expected 3 to 6, got {len(tags) if isinstance(tags, list) else 'none'}")
     if not str(data.get("caption", "")).strip():
         errors.append("caption: missing")
+    if not errors:
+        errors += _repeats(data, slides, len(image_ids))
+        errors += _brief_checks(data, slides, list(must), list(avoid))
     if errors:
         return None, errors
     notes = [

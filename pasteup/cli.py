@@ -7,6 +7,7 @@ import os
 import sys
 from pathlib import Path
 
+from .collage import InfeasibleLayout
 from .config import load_preset, preset_names
 from .images import InputError
 from .writer import Anthropic, CopyError, OpenRouter, Recorder, Replay, TestModel
@@ -98,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     try:
         return a.fn(a)
-    except (InputError, CopyError) as exc:
+    except (InputError, CopyError, InfeasibleLayout) as exc:
         print(f"pasteup: {exc}", file=sys.stderr)
         return 2
 

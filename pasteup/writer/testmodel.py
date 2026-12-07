@@ -42,40 +42,51 @@ class TestModel:
         ids = [p.id for p in req.photos]
         kinds = {i: self._kind(i) for i in ids}
         people = [i for i in ids if kinds[i] in ("person", "hands")] or ids
-        products = [i for i in ids if kinds[i] == "product"] or ids
-        scenes = [i for i in ids if kinds[i] in ("scene", "person")] or ids
+        used: set[str] = set()
+
+        def pick(*prefer: str) -> str:
+            """The first unused photo of a preferred kind, else any unused one."""
+            order = [i for i in ids if kinds[i] in prefer] + ids
+            choice = next((i for i in order if i not in used), order[0])
+            used.add(choice)
+            return choice
+
         words = topic.rstrip(".").split()
         label = lambda pid: pid.replace("-", " ")
         slides_wanted = list(req.schema["properties"]["slides"]["properties"])
         all_slides = {
             "cover": {"kicker": "a quick one", "headline": " ".join(words[:4]), "dek": f"what {brand} would tell a friend, in six slides"},
             "feature": {
-                "image": people[0],
+                "image": pick("person", "hands"),
                 "headline": "Start with the part you already do",
                 "body": "Most of it is habit, not product. Keep the routine short enough that you will do it on a tired Tuesday, and **change one thing at a time** so you can tell what helped and what didn't.",
             },
             "steps": {
                 "headline": "Three things, in this order",
-                "steps": [{"image": products[i % len(products)], "label": label(products[i % len(products)]), "note": "what it does, in one short line"} for i in range(3)],
+                "steps": [{"image": (pid := pick("product")), "label": label(pid), "note": "what it does, in one short line"} for _ in range(3)],
             },
             "band": {
-                "image": scenes[0],
+                "image": pick("scene", "person"),
                 "headline": "Three small rules that hold up",
                 "points": ["Do the same thing every day for two weeks", "Change one step at a time", "Stop when it starts to feel like work"],
             },
-            "note": {"headline": "Keep it short enough to keep doing it", "sub": "save this one", "label": "tl;dr", "lines": ["Three steps, the same order, every day", "Give it two weeks before you judge"], "image": products[-1]},
-            "close": {"image": products[0], "headline": f"That's the {brand} way", "line": "Everything on these slides is in one small kit", "cta": "Link in bio"},
+            "note": {"headline": "Keep it short enough to keep doing it", "sub": "save this one", "label": "tl;dr", "lines": ["Three steps, the same order, every day", "Give it two weeks before you judge"], "image": pick("product")},
+            "close": {"image": pick("product"), "headline": f"That's the {brand} way", "line": "Everything on these slides is in one small kit", "cta": "Link in bio"},
         }
         slides = {k: all_slides[k] for k in slides_wanted}
         if self.calls == 1:
             for path in self.overflow_first:
                 sk, fk = path.split(".")
                 slides[sk][fk] = (slides[sk][fk] + " ") * 6
+        must = re.search(r"^Mention: (.+)$", req.text, re.M)
+        mentions = f" Covers {must.group(1).replace(';', ',')}." if must else ""
+        heroes = req.schema["properties"]["hero"]["enum"]
+        hero = next((i for i in people if i in heroes and kinds[i] == "person"), heroes[0])
         data = {
             "images": [{"id": i, "subject": label(i), "kind": kinds[i], "alt": f"Photo: {label(i)}"} for i in ids],
-            "hero": people[0] if kinds[people[0]] == "person" else products[0],
+            "hero": hero,
             "slides": slides,
-            "caption": f"{topic}. Save it for later.",
+            "caption": f"{topic}.{mentions} Save it for later.",
             "hashtags": [re.sub(r"\W", "", brand.lower()), "routine", "howto"],
         }
         return Response(json.dumps(data), "test-model", {"input_tokens": 0, "output_tokens": 0}, "end_turn", 0.0)

@@ -24,10 +24,18 @@ def write(
     photos: list[tuple[str, str]],
     provider,
     fits: Callable[[DeckCopy], list[str]],
+    hero_ids: list[str] | None = None,
 ) -> tuple[DeckCopy, list[Response]]:
     ids = [pid for pid, _ in photos]
-    req = build(brief, slides, photos)
+    req = build(brief, slides, photos, hero_ids)
     responses = []
+
+    def check(text: str) -> tuple[DeckCopy | None, list[str]]:
+        try:
+            data = parse_json(text)
+        except CopyError as exc:
+            return None, [str(exc)]
+        return validate(data, slides, ids, must=brief.must_mention, avoid=brief.avoid, hero_ids=hero_ids)
 
     def ask(r):
         resp = provider.complete(r)
@@ -35,13 +43,13 @@ def write(
         return resp
 
     resp = ask(req)
-    copy, problems = validate(parse_json(resp.text), slides, ids)
+    copy, problems = check(resp.text)
     if copy is not None:
         problems = fits(copy)
     if problems:
         history = [{"role": "assistant", "content": resp.text}, {"role": "user", "content": repair_message(problems)}]
         resp = ask(replace(req, history=history))
-        copy, errors = validate(parse_json(resp.text), slides, ids)
+        copy, errors = check(resp.text)
         if copy is None:
             raise CopyError("the model's second answer still has problems:\n" + "\n".join(errors))
         still = fits(copy)

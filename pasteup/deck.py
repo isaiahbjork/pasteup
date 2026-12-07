@@ -13,7 +13,8 @@ from . import __version__, cutout, debug
 from .analyze import Features, analyze
 from .config import Brief, Preset, load_brief, load_preset
 from .geometry import Item
-from .images import file_digest, image_id, list_images
+from .collage import eligible
+from .images import InputError, file_digest, image_id, list_images
 from .plan import DeckCopy
 from .render import Colors
 from .slides import LAYOUTS, Context, Slide, check_fit
@@ -64,9 +65,18 @@ def make(
     ph = load_photos(images, use_vision)
     log(f"{len(ph.items)} photos: " + ", ".join(f"{i} ({f.method}{', cut ' + '/'.join(sorted(f.cut_sides())) if f.cuts else ''})" for i, f in ph.features.items()))
 
+    # before any paid call: can these photos make a cover at all?
+    heroes = [i for i, it in ph.items.items() if eligible(it, preset.canvas.width)[0]]
+    if len(heroes) < preset.collage.count:
+        reasons = "; ".join(f"{i}: {eligible(it, preset.canvas.width)[1]}" for i, it in ph.items.items() if i not in heroes)
+        raise InputError(
+            f"the {preset.name} cover needs {preset.collage.count} photos it can cut out cleanly; "
+            f"{len(heroes)} of {len(ph.items)} qualify ({', '.join(heroes) or 'none'}). Left out: {reasons}"
+        )
+
     photos = [(pid, str(path)) for pid, path in ph.paths.items()]
     fits = lambda c: check_fit(_context(preset, brief, c, ph, seed))
-    copy, responses = write(brief, preset.slides, photos, provider, fits)
+    copy, responses = write(brief, preset.slides, photos, provider, fits, hero_ids=heroes)
     log(f"copy: {copy.source['provider']} {copy.source['model']}, {copy.source['requests']} request(s)" + (", shortened once to fit" if copy.source["repaired"] else ""))
 
     ctx = _context(preset, brief, copy, ph, seed)
