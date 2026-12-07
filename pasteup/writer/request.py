@@ -85,8 +85,11 @@ def _describe(name: str, spec) -> list[str]:
     return [f"- {name}:"] + out
 
 
-def build(brief: Brief, slides: list[str], photos: list[tuple[str, str]], hero_ids: list[str] | None = None) -> Request:
-    """photos: (id, path) pairs in a stable order; hero_ids: the photos that can carry the cover."""
+def build(
+    brief: Brief, slides: list[str], photos: list[tuple[str, str]], hero_ids: list[str] | None = None, full_ids: list[str] | None = None
+) -> Request:
+    """photos: (id, path) pairs in a stable order; hero_ids: the photos that can carry the cover;
+    full_ids: the photos with their own background (see plan.schema)."""
     lines = [
         f"Brand: {brief.brand}",
         f"Topic: {brief.topic}",
@@ -110,7 +113,7 @@ def build(brief: Brief, slides: list[str], photos: list[tuple[str, str]], hero_i
         lines += _describe(s, SLIDES[s])
     lines += [
         "",
-        "Use a different photo on each inner slide where you can.",
+        "Never put the same photo twice on one slide or on two slides in a row, and keep the hero for the cover only.",
         "Also: one entry per photo (what is in it, its kind, alt text); the hero photo for the cover collage, "
         "preferably a person or a striking product shown whole; a caption; 3 to 6 hashtags.",
         "Answer with the JSON object only.",
@@ -118,7 +121,7 @@ def build(brief: Brief, slides: list[str], photos: list[tuple[str, str]], hero_i
     reqs = [Photo(pid, str(path), file_digest(path), thumbnail(path)) for pid, path in photos]
     from ..plan import schema
 
-    return Request(SYSTEM, "\n".join(lines), reqs, schema(slides, [pid for pid, _ in photos], hero_ids))
+    return Request(SYSTEM, "\n".join(lines), reqs, schema(slides, [pid for pid, _ in photos], hero_ids, full_ids))
 
 
 def repair_message(problems: list[str]) -> str:

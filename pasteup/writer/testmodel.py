@@ -44,16 +44,26 @@ class TestModel:
         people = [i for i in ids if kinds[i] in ("person", "hands")] or ids
         used: set[str] = set()
 
-        def pick(*prefer: str) -> str:
-            """The first unused photo of a preferred kind, else any unused one."""
-            order = [i for i in ids if kinds[i] in prefer] + ids
+        def pick_from(allowed: list[str], *prefer: str) -> str:
+            """The first unused allowed photo of a preferred kind, else any unused one."""
+            order = [i for i in allowed if kinds[i] in prefer] + list(allowed)
             choice = next((i for i in order if i not in used), order[0])
             used.add(choice)
             return choice
 
+        def pick(*prefer: str) -> str:
+            return pick_from(ids, *prefer)
+
+        def slot_enum(slide: str) -> list[str]:
+            """The ids the schema allows for this slide's photo (the band takes full photos only)."""
+            props = req.schema["properties"]["slides"]["properties"].get(slide, {}).get("properties", {})
+            return props.get("image", {}).get("enum", ids)
+
         words = topic.rstrip(".").split()
         label = lambda pid: pid.replace("-", " ")
         slides_wanted = list(req.schema["properties"]["slides"]["properties"])
+        # the most constrained slot first: the band may only have a photo with a background
+        band_image = pick_from(slot_enum("band"), "scene", "person") if "band" in slides_wanted else ids[0]
         all_slides = {
             "cover": {"kicker": "a quick one", "headline": " ".join(words[:4]), "dek": f"what {brand} would tell a friend, in six slides"},
             "feature": {
@@ -66,7 +76,7 @@ class TestModel:
                 "steps": [{"image": (pid := pick("product")), "label": label(pid), "note": "what it does, in one short line"} for _ in range(3)],
             },
             "band": {
-                "image": pick("scene", "person"),
+                "image": band_image,
                 "headline": "Three small rules that hold up",
                 "points": ["Do the same thing every day for two weeks", "Change one step at a time", "Stop when it starts to feel like work"],
             },

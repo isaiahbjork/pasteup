@@ -25,9 +25,10 @@ def write(
     provider,
     fits: Callable[[DeckCopy], list[str]],
     hero_ids: list[str] | None = None,
+    full_ids: list[str] | None = None,
 ) -> tuple[DeckCopy, list[Response]]:
     ids = [pid for pid, _ in photos]
-    req = build(brief, slides, photos, hero_ids)
+    req = build(brief, slides, photos, hero_ids, full_ids)
     responses = []
 
     def check(text: str) -> tuple[DeckCopy | None, list[str]]:
@@ -35,7 +36,7 @@ def write(
             data = parse_json(text)
         except CopyError as exc:
             return None, [str(exc)]
-        return validate(data, slides, ids, must=brief.must_mention, avoid=brief.avoid, hero_ids=hero_ids)
+        return validate(data, slides, ids, must=brief.must_mention, avoid=brief.avoid, hero_ids=hero_ids, full_ids=full_ids)
 
     def ask(r):
         resp = provider.complete(r)

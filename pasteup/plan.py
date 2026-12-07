@@ -21,6 +21,7 @@ class Text:
 class ImageRef:
     about: str
     kinds: tuple[str, ...] = ()  # preferred photo kinds, a hint only
+    full: bool = False  # cropped edge to edge, so it needs a photo with its own background
 
 
 @dataclass(frozen=True)
@@ -52,7 +53,7 @@ SLIDES: dict[str, dict] = {
         ),
     },
     "band": {
-        "image": ImageRef("a photo that shows the setting or the result", ("scene", "person", "texture")),
+        "image": ImageRef("a photo that shows the setting or the result", ("scene", "person", "texture"), full=True),
         "headline": Text((4, 10), "a headline for three short points"),
         "points": Repeat(3, Text((4, 12), "one concrete point")),
     },
@@ -104,32 +105,34 @@ class DeckCopy:
         return asdict(self)
 
 
-def _schema_for(spec, image_ids: list[str]) -> dict:
+def _schema_for(spec, image_ids: list[str], full_ids: list[str] | None = None) -> dict:
     if isinstance(spec, Text):
         lo, hi = spec.words
         return {"type": "string", "description": f"{spec.about} ({lo}-{hi} words)"}
     if isinstance(spec, ImageRef):
-        return {"type": "string", "enum": image_ids, "description": spec.about}
+        return {"type": "string", "enum": (full_ids or image_ids) if spec.full else image_ids, "description": spec.about}
     if isinstance(spec, Repeat):
-        inner = _schema_for(spec.item, image_ids) if not isinstance(spec.item, dict) else _object(spec.item, image_ids)
+        inner = _schema_for(spec.item, image_ids, full_ids) if not isinstance(spec.item, dict) else _object(spec.item, image_ids, full_ids)
         return {"type": "array", "items": inner, "description": f"exactly {spec.count} items"}
-    return _object(spec, image_ids)
+    return _object(spec, image_ids, full_ids)
 
 
-def _object(fields_: dict, image_ids: list[str]) -> dict:
+def _object(fields_: dict, image_ids: list[str], full_ids: list[str] | None = None) -> dict:
     return {
         "type": "object",
-        "properties": {k: _schema_for(v, image_ids) for k, v in fields_.items()},
+        "properties": {k: _schema_for(v, image_ids, full_ids) for k, v in fields_.items()},
         "required": list(fields_),
         "additionalProperties": False,
     }
 
 
-def schema(slides: list[str], image_ids: list[str], hero_ids: list[str] | None = None) -> dict:
+def schema(slides: list[str], image_ids: list[str], hero_ids: list[str] | None = None, full_ids: list[str] | None = None) -> dict:
     """JSON schema for the model's whole answer, for the slides this preset uses.
 
     `hero_ids`: the photos that can carry the cover collage (see collage.eligible);
-    the model only chooses among those."""
+    the model only chooses among those. `full_ids`: photos with their own background
+    (not cut out beforehand), for slots that crop a photo edge to edge; when there
+    are none, any photo goes and is set on the paper."""
     return {
         "type": "object",
         "properties": {
@@ -149,7 +152,7 @@ def schema(slides: list[str], image_ids: list[str], hero_ids: list[str] | None =
                 },
             },
             "hero": {"type": "string", "enum": hero_ids or image_ids, "description": "the photo the cover collage is built around"},
-            "slides": _object({k: SLIDES[k] for k in slides}, image_ids),
+            "slides": _object({k: SLIDES[k] for k in slides}, image_ids, full_ids),
             "caption": {"type": "string", "description": "the post caption (100-220 characters), no hashtags in it"},
             "hashtags": {"type": "array", "items": {"type": "string"}, "description": "3 to 6 hashtags without the #"},
         },
@@ -158,7 +161,7 @@ def schema(slides: list[str], image_ids: list[str], hero_ids: list[str] | None =
     }
 
 
-def _check(value, spec, path: str, image_ids: set[str], errors: list[str]) -> None:
+def _check(value, spec, path: str, image_ids: set[str], errors: list[str], full_ids: set[str] = frozenset()) -> None:
     if isinstance(spec, Text):
         if not isinstance(value, str) or not value.strip():
             errors.append(f"{path}: expected text")
@@ -178,12 +181,17 @@ def _check(value, spec, path: str, image_ids: set[str], errors: list[str]) -> No
     elif isinstance(spec, ImageRef):
         if value not in image_ids:
             errors.append(f"{path}: {value!r} is not one of the photo ids")
+        elif spec.full and full_ids and value not in full_ids:
+            errors.append(
+                f"{path}: {value} is a cut-out with no background of its own, and this slot crops a photo "
+                f"edge to edge; choose one of {', '.join(sorted(full_ids))}"
+            )
     elif isinstance(spec, Repeat):
         if not isinstance(value, list) or len(value) != spec.count:
             errors.append(f"{path}: expected exactly {spec.count} items")
             return
         for i, v in enumerate(value):
-            _check(v, spec.item, f"{path}[{i}]", image_ids, errors)
+            _check(v, spec.item, f"{path}[{i}]", image_ids, errors, full_ids)
     elif isinstance(spec, dict):
         if not isinstance(value, dict):
             errors.append(f"{path}: expected an object")
@@ -192,7 +200,7 @@ def _check(value, spec, path: str, image_ids: set[str], errors: list[str]) -> No
             if k not in value:
                 errors.append(f"{path}.{k}: missing")
             else:
-                _check(value[k], sub, f"{path}.{k}", image_ids, errors)
+                _check(value[k], sub, f"{path}.{k}", image_ids, errors, full_ids)
 
 
 STOPWORDS = {"a", "an", "the", "of", "in", "on", "to", "with", "and", "or", "for", "your", "my"}
@@ -233,30 +241,42 @@ def _brief_checks(data: dict, slides: list[str], must: list[str], avoid: list[st
 
 
 def _repeats(data: dict, slides: list[str], n_photos: int) -> list[str]:
-    """The same photo twice on the inner slides, when there are enough photos to avoid it."""
-    seen: dict[str, str] = {}
+    """The same photo twice on one slide, or on two slides in a row, or the cover's
+    hero again inside. A product can come back later in the deck (a step, then the
+    close); back to back it reads as a mistake. Skipped when there are too few photos."""
+    if n_photos < 4:
+        return []
     errors = []
-    slots = []
+    prev: tuple[str, set[str]] | None = None
     for k in slides:
         if k == "cover":
             continue
         f = data["slides"][k]
-        if "image" in f:
-            slots.append((f"slides.{k}.image", f["image"]))
-        for i, st in enumerate(f.get("steps", [])):
-            slots.append((f"slides.{k}.steps[{i}].image", st.get("image")))
-    if n_photos < len(slots):
-        return []
-    for path, pid in slots:
-        if pid in seen:
-            errors.append(f"{path}: {pid} is already on {seen[pid]}; use a different photo")
-        else:
-            seen[pid] = path
+        slots = ([(f"slides.{k}.image", f["image"])] if "image" in f else []) + [
+            (f"slides.{k}.steps[{i}].image", st.get("image")) for i, st in enumerate(f.get("steps", []))
+        ]
+        here: set[str] = set()
+        for path, pid in slots:
+            if pid == data.get("hero") and n_photos >= 8:
+                errors.append(f"{path}: {pid} is the cover's hero; keep it for the cover and use a different photo here")
+            elif pid in here:
+                errors.append(f"{path}: {pid} is already on this slide; use a different photo")
+            elif prev and pid in prev[1]:
+                errors.append(f"{path}: {pid} is also on the {prev[0]} slide just before; use a different photo")
+            here.add(pid)
+        prev = (k, here)
     return errors
 
 
 def validate(
-    data: dict, slides: list[str], image_ids: list[str], *, must: list[str] = (), avoid: list[str] = (), hero_ids: list[str] | None = None
+    data: dict,
+    slides: list[str],
+    image_ids: list[str],
+    *,
+    must: list[str] = (),
+    avoid: list[str] = (),
+    hero_ids: list[str] | None = None,
+    full_ids: list[str] | None = None,
 ) -> tuple[DeckCopy | None, list[str]]:
     """Turn the model's JSON into DeckCopy, or say exactly what is wrong with it."""
     errors: list[str] = []
@@ -276,7 +296,7 @@ def validate(
         if k not in sl:
             errors.append(f"slides.{k}: missing")
         else:
-            _check(sl[k], SLIDES[k], f"slides.{k}", ids, errors)
+            _check(sl[k], SLIDES[k], f"slides.{k}", ids, errors, set(full_ids or ()))
     tags = data.get("hashtags")
     if not isinstance(tags, list) or not 3 <= len(tags) <= 6:
         errors.append(f"hashtags: expected 3 to 6, got {len(tags) if isinstance(tags, list) else 'none'}")
