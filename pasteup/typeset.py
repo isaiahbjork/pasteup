@@ -2,7 +2,7 @@
 
 Text that doesn't fit is an error naming the field and how much room there was,
 never a silently cut sentence. The copy step sends those errors back to the
-model to shorten (see copy/__init__.py).
+model to shorten (see writer/__init__.py).
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from .config import FONT_DIR, FONTS, TextStyle
 from .geometry import Rect
@@ -148,17 +148,32 @@ def _greedy(words, style, size, width) -> list[list[tuple[str, bool]]]:
     return lines
 
 
-def _balanced(words, style, size, width) -> list[list[tuple[str, bool]]]:
-    """Greedy line count, then narrow the measure until it would add a line: no lonely last word."""
+def _balanced(words, style, size, width, even: bool) -> list[list[tuple[str, bool]]]:
+    """Keep the greedy line count, then narrow the measure.
+
+    even=True (centred type): narrow until one more step would add a line, so the
+    lines come out close in length. even=False (left-aligned text): narrow only as
+    far as needed to stop the last line being a lone word or a stub under a third
+    of the column, so a paragraph keeps its full measure.
+    """
     best = _greedy(words, style, size, width)
-    lo = width * 0.55
+    if len(best) < 2:
+        return best
+
+    def orphan(lines) -> bool:
+        return len(lines[-1]) == 1 or _line_width(style, size, lines[-1]) < width / 3
+
+    if not even and not orphan(best):
+        return best
     w = width
-    while w > lo:
+    while w > width * 0.55:
         w -= 8
         trial = _greedy(words, style, size, w)
         if len(trial) > len(best):
             break
         best = trial
+        if not even and not orphan(best):
+            break
     return best
 
 
@@ -184,7 +199,7 @@ def set_block(
     floor = max(10, int(style.size * min_scale))
     while True:
         too_wide = any(_word_width(style, size, w, b) > width for w, b in words)
-        wrapped = (_balanced if balance else _greedy)(words, style, size, width)
+        wrapped = _balanced(words, style, size, width, align == "center") if balance else _greedy(words, style, size, width)
         if not too_wide and len(wrapped) <= max_lines:
             break
         if size <= floor:
@@ -195,13 +210,37 @@ def set_block(
             )
         size -= 2
     lh = size * style.line_height
-    top = y + cap_height(style, size)
+    cap = cap_height(style, size)
+    baseline = y + cap
     lines = []
     for i, ln in enumerate(wrapped):
         lw = _line_width(style, size, ln)
         lx = x if align == "left" else x + (width - lw) / 2 if align == "center" else x + width - lw
-        lines.append(Line(ln, lx, top + i * lh, lw))
+        if lines:
+            # tight leading is a look, not a collision: the next line's caps start below
+            # the previous line's lowest ink (a comma's tail, the underline) plus a gap
+            prev = lines[-1]
+            floor_y = prev.baseline + _line_bottom(style, size, prev) + 0.08 * size + cap
+            baseline = max(prev.baseline + lh, floor_y)
+        lines.append(Line(ln, lx, baseline, lw))
     return Block(style, size, lines, align, _ink(style, size, lines))
+
+
+def _line_bottom(style: TextStyle, size: int, ln: Line) -> float:
+    """How far below the baseline this line's ink reaches, underline included."""
+    txt = " ".join(w for w, _ in ln.words) or " "
+    desc = max(0.0, float(font(style, size).getbbox(txt, anchor="ls")[3]))
+    if style.underline:
+        return max(desc, _underline_y(size) + _underline_t(size))
+    return desc
+
+
+def _underline_y(size: int) -> float:
+    return round(size * 0.1)
+
+
+def _underline_t(size: int) -> int:
+    return max(3, round(size * 0.055))
 
 
 def _capacity(style: TextStyle, size: int, width: float, lines: int) -> int:
@@ -222,16 +261,19 @@ def flow_around(
     min_width: float = 260,
     field_name: str = "body",
     min_scale: float = 0.8,
+    max_scale: float = 1.0,
 ) -> Block:
     """Set text line by line in the free space between x0 and x1, around `occupied` pixels.
 
     For each line the occupied columns across the line's height (grown by `pad`)
     split [x0, x1] into free intervals; the line goes in the leftmost interval at
-    least `min_width` wide. Rows with no such interval are skipped.
+    least `min_width` wide. Rows with no such interval are skipped. Sizes run from
+    max_scale down to min_scale of the style's size; the largest that fits wins,
+    so a short body grows into the room it has instead of leaving it empty.
     """
     text = cased(text.strip(), style.case)
     words = runs(text)
-    size = style.size
+    size = int(style.size * max_scale)
     floor = max(10, int(style.size * min_scale))
     occ_cols_cache: dict[tuple[int, int], np.ndarray] = {}
     while True:
@@ -261,7 +303,7 @@ def flow_around(
                 continue
             lines.append(Line(cur, a, y + cap, _line_width(style, size, cur)))
             y += lh
-        if not rest:
+        if not rest:  # starting from max_scale, the first size that fits is the largest
             return Block(style, size, lines, "left", _ink(style, size, lines) if lines else Rect(x0, y0, x0, y0))
         if size <= floor:
             left = " ".join(w for w, _ in rest)
@@ -288,6 +330,27 @@ def _free_interval(cols: np.ndarray, x0: float, x1: float, pad: int, min_width: 
     return None
 
 
+def _underline(im: Image.Image, ln: Line, st: TextStyle, size: int, color) -> None:
+    """An underline that breaks around descenders (a comma's tail, a g), as print does."""
+    t = _underline_t(size)
+    y0 = int(ln.baseline + _underline_y(size))
+    gap = max(3, round(size * 0.04))
+    x0, x1 = int(ln.x), int(ln.x + ln.width)
+    band = Image.new("L", (x1 - x0 + 2 * gap, t + 2 * gap), 0)
+    d = ImageDraw.Draw(band)
+    x = ln.x - x0 + gap
+    space = font(st, size).getlength(" ") + st.tracking * size
+    for w, b in ln.words:
+        d.text((x, ln.baseline - y0 + gap), w, font=font(st, size, b), fill=255, anchor="ls")
+        x += _word_width(st, size, w, b) + space
+    ink = band.filter(ImageFilter.MaxFilter(2 * gap + 1)).crop((gap, gap, gap + x1 - x0, gap + t))
+    bar = Image.new("L", (x1 - x0, t), 255)
+    bar.paste(0, (0, 0), ink)
+    layer = Image.new("RGBA", (x1 - x0, t), color)
+    layer.putalpha(bar)
+    im.alpha_composite(layer, (x0, y0)) if im.mode == "RGBA" else im.paste(layer, (x0, y0), layer)
+
+
 def draw_block(im: Image.Image, block: Block, color, bold_color=None) -> None:
     d = ImageDraw.Draw(im)
     st, size = block.style, block.size
@@ -308,6 +371,4 @@ def draw_block(im: Image.Image, block: Block, color, bold_color=None) -> None:
                 x += f.getlength(w)
             x += space
         if st.underline:
-            t = max(3, round(size * 0.055))
-            yy = ln.baseline + round(size * 0.1)
-            d.rectangle((ln.x, yy, ln.x + ln.width, yy + t), fill=color)
+            _underline(im, ln, st, size, color)
