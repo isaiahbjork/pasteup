@@ -74,6 +74,37 @@ def test_validate_names_what_is_wrong(path, value, message):
     assert any(f"slides.{path[0]}.{path[1]}" in e and message in e for e in errors), errors
 
 
+def test_abbreviations_are_not_glued_text():
+    data = good_answer(["a", "b"])
+    data["slides"]["cover"]["dek"] = "the slump that hits around 4 p.m."
+    assert validate(data, SLIDES, ["a", "b"])[1] == []
+
+
+def test_band_needs_a_photo_with_its_own_background():
+    ids = ["cutout", "scene"]
+    sc = schema(SLIDES, ids, full_ids=["scene"])
+    assert sc["properties"]["slides"]["properties"]["band"]["properties"]["image"]["enum"] == ["scene"]
+    assert sc["properties"]["slides"]["properties"]["feature"]["properties"]["image"]["enum"] == ids
+    data = good_answer(ids)  # puts the cut-out on the band
+    copy, errors = validate(data, SLIDES, ids, full_ids=["scene"])
+    assert copy is None and any("slides.band.image" in e and "no background of its own" in e for e in errors), errors
+
+
+def test_repeats_back_to_back_and_the_hero_are_flagged_but_a_later_return_is_not():
+    ids = [f"p{i}" for i in range(8)]
+    data = good_answer(ids)
+    s = data["slides"]
+    s["feature"]["image"], s["band"]["image"] = "p1", "p2"
+    s["steps"]["steps"] = [{"image": f"p{i}", "label": "step", "note": "a short note on the step"} for i in (3, 4, 5)]
+    s["note"]["image"], s["close"]["image"] = "p6", "p3"  # p3 comes back three slides later: fine
+    assert validate(data, SLIDES, ids)[1] == []
+    s["note"]["image"] = "p2"  # right after the band
+    s["close"]["image"] = "p0"  # the cover's hero
+    errors = validate(data, SLIDES, ids)[1]
+    assert any("slides.note.image" in e and "just before" in e for e in errors), errors
+    assert any("slides.close.image" in e and "cover's hero" in e for e in errors), errors
+
+
 class Capture:
     """Wraps a provider and keeps the requests it was sent."""
 
