@@ -25,7 +25,7 @@ from .cutout import Cutout
 from .geometry import Item, Placement, Rect, top_left
 from .plan import DeckCopy
 from .render import Colors, composite, draw_photo, dressed, grain, hex_rgb, lightness, paper
-from .typeset import Block, Overflow, draw_block, flow_around, plain, set_block
+from .typeset import Block, Overflow, cap_height, draw_block, flow_around, plain, set_block
 
 
 @dataclass
@@ -177,6 +177,19 @@ def _occupied(ctx: Context, photos: list[PlacedPhoto]) -> np.ndarray:
     return occ
 
 
+def _indented(b: Block) -> int:
+    """Lines that start right of the block's left edge (pushed in by a photo's outline)."""
+    left = min((ln.x for ln in b.lines), default=0.0)
+    return sum(1 for ln in b.lines if ln.x > left + 4)
+
+
+def _below(b: Block, gap: float = 0.5) -> float:
+    """The y for the next block of the same style: one line down plus a paragraph gap
+    of `gap` x the size, from the last baseline (not from the ink, which varies)."""
+    last = b.lines[-1].baseline
+    return last + b.size * b.style.line_height + gap * b.size - cap_height(b.style, b.size)
+
+
 def feature(ctx: Context, draw: bool = True) -> Slide:
     c, t, S = ctx.copy.slides["feature"], ctx.preset.type, ctx.preset.safe
     item = ctx.items[c["image"]]
@@ -202,20 +215,23 @@ def feature(ctx: Context, draw: bool = True) -> Slide:
     title, body = text(S.top + 20)
     if side and body.bottom < photo_top:
         # a short body over a photo at one side leaves a hole beside the photo: narrow
-        # the measure on the other side until the text runs down alongside it
+        # the measure on the other side, but only if that brings the text down alongside it
         for m in (0.84, 0.72, 0.64):
             try:
-                title, body = text(S.top + 20, m)
+                t2, b2 = text(S.top + 20, m)
             except Overflow:
                 break
-            measure = m
-            if body.bottom >= photo_top + 0.2 * p.height:
+            if b2.bottom >= photo_top + 0.2 * p.height:
+                measure, title, body = m, t2, b2
                 break
     # still a gap between the type and the photo: move the type down so the space
-    # above it and the space below it read as one composition
+    # above it and the space below it read as one composition, unless that pushes
+    # lines into the photo's margin and indents them
     slack = photo_top - 90 - body.bottom
     if slack > 120:
-        title, body = text(S.top + 20 + 0.45 * slack, measure)
+        t2, b2 = text(S.top + 20 + 0.45 * slack, measure)
+        if _indented(b2) <= _indented(body):
+            title, body = t2, b2
     blocks = [("headline", title), ("body", body)]
     if not draw:
         return Slide("feature", blocks, photos)
@@ -360,8 +376,8 @@ def note(ctx: Context, draw: bool = True) -> Slide:
         for i, ln in enumerate(c["lines"]):
             b = set_block(ln, line_style, x=box_x0 + pad, y=y, width=box_x1 - box_x0 - 2 * pad, max_lines=3, field_name=f"slides.note.lines[{i}]")
             out.append((f"line {i + 1}", b))
-            y = b.bottom + 18
-        return out, Rect(box_x0, by, box_x1, y + pad - 18)
+            y = _below(b, 0.55)
+        return out, Rect(box_x0, by, box_x1, out[-1][1].bottom + pad)
 
     blocks, box = build(0)
     height = box.y1
