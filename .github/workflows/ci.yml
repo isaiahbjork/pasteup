@@ -1,0 +1,29 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -e '.[dev,anthropic]'
+      - run: pytest -q
+      - name: Make a sample deck from its recording (no key)
+        run: pasteup make samples/dew-theory/images --brief samples/dew-theory/brief.toml --out out/dew-theory
+      - name: The offline test model runs too
+        run: pasteup make samples/hearthwood/images --brief samples/hearthwood/brief.toml --copy test --no-debug --out out/hearthwood-test
+      - uses: actions/upload-artifact@v4
+        if: matrix.python == '3.13'
+        with:
+          name: sample-decks
+          path: out/
