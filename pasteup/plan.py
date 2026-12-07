@@ -42,13 +42,13 @@ SLIDES: dict[str, dict] = {
         "body": Text((30, 58), "the idea explained; put one key phrase in **double asterisks**"),
     },
     "steps": {
-        "headline": Text((3, 8), "headline for a short sequence or set"),
+        "headline": Text((3, 8), "headline for the three products shown, in the order they're used"),
         "steps": Repeat(
             3,
             {
-                "image": ImageRef("a product photo for this step", ("product",)),
-                "label": Text((1, 3), "the step's name"),
-                "note": Text((4, 10), "what it does, concretely"),
+                "image": ImageRef("the product photo for this step", ("product",)),
+                "label": Text((1, 3), "what the pictured product is or does; the label sits under its photo"),
+                "note": Text((4, 10), "how it's used in this step, concretely"),
             },
         ),
     },

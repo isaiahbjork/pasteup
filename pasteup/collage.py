@@ -407,8 +407,9 @@ def solve(
     fresh = [it for it in others if it.id not in avoid]
 
     def search(rest: list[Item]) -> tuple[Report, int, list[Placement]]:
+        """Every group of `count` with the hero from `rest` (at most six photos), annealed."""
         trials = []
-        for combo in itertools.combinations(rest[:6], count - 1):
+        for combo in itertools.combinations(rest, count - 1):
             group = [head, *combo]
             key = zlib.crc32(("|".join(sorted(g.id for g in group)) + f"#{seed}").encode())
             rng = random.Random(key)
@@ -425,17 +426,26 @@ def solve(
         finals.sort(key=lambda t: (not t[0].feasible, t[0].total, t[1]))
         return finals[0]
 
-    if len(fresh) >= count - 1 and len(fresh) < len(others):
-        # photos already on the inner slides come in only when the rest can't make a clean cover
-        notes.append(f"first without the {len(others) - len(fresh)} photo(s) already used inside the deck")
-        rep, key, state = search(fresh)
+    used = [it for it in others if it.id in avoid]
+    if len(fresh) >= count - 1 and used:
+        # photos already on the inner slides come in only when the rest can't make a clean
+        # cover, and then one at a time, so the cover repeats as little of the deck as it can
+        notes.append(f"first without the {len(used)} photo(s) already used inside the deck")
+        rep, key, state = search(fresh[:6])
+        for k in range(1, min(len(used), 2) + 1):
+            if rep.feasible:
+                break
+            notes.append(f"no clean cover yet; adding {used[k - 1].id} from inside the deck")
+            r2, k2, s2 = search(fresh[: max(count - 1, 6 - k)] + used[:k])
+            if _better(r2, rep):
+                rep, key, state = r2, k2, s2
         if not rep.feasible:
-            notes.append("no clean cover from those; trying again with every photo")
-            r2, k2, s2 = search(others)
+            notes.append("still no clean cover; searching every photo")
+            r2, k2, s2 = search(others[:6])
             if _better(r2, rep):
                 rep, key, state = r2, k2, s2
     else:
-        rep, key, state = search(others)
+        rep, key, state = search(others[:6])
 
     if not rep.feasible and rep.violations["cuts"] > 0:
         state, rep = _cover_plate(state, rep, pool, by_id, frame, weights, hero, key, notes, long_iters)

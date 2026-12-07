@@ -62,7 +62,8 @@ def write(
         "requests": len(responses),
         "input_tokens": sum(r.usage.get("input_tokens") or 0 for r in responses),
         "output_tokens": sum(r.usage.get("output_tokens") or 0 for r in responses),
-        "cost_usd": round(sum(r.cost_usd or 0 for r in responses), 5),
+        # None when a model without a known price answered (e.g. a server-side fallback)
+        "cost_usd": round(sum(r.cost_usd for r in responses), 5) if all(r.cost_usd is not None for r in responses) else None,
         "repaired": len(responses) > 1,
     }
     return copy, responses

@@ -42,8 +42,9 @@ def cmd_make(a: argparse.Namespace) -> int:
     manifest = make(Path(a.images), brief, Path(a.out), provider, preset_name=a.preset, seed=a.seed, with_debug=not a.no_debug, use_vision=not a.no_vision)
     if a.record:
         provider.save({"model": manifest["copy"]["model"], "brief": brief.name, "preset": manifest["preset"]})
-        print(f"recorded {manifest['copy']['requests']} request(s) to {a.record}: "
-              f"{manifest['copy']['input_tokens']} in / {manifest['copy']['output_tokens']} out tokens, ${manifest['copy']['cost_usd']:.4f}")
+        c = manifest["copy"]
+        cost = f"${c['cost_usd']:.4f}" if c["cost_usd"] is not None else "cost unknown (no price for the model that answered)"
+        print(f"recorded {c['requests']} request(s) to {a.record}: {c['input_tokens']} in / {c['output_tokens']} out tokens, {cost}")
     print(f"wrote {len(manifest['slides'])} slides, manifest.json and sheet.jpg to {a.out} in {manifest['seconds']}s")
     return 0
 
@@ -53,11 +54,12 @@ def cmd_analyze(a: argparse.Namespace) -> int:
     from .deck import load_photos
 
     ph = load_photos(Path(a.images), not a.no_vision)
-    print(f"{'photo':<24}{'mask':<8}{'cuts':<26}{'focal':<10}{'aspect':>7}  cover")
+    idw = max(len("photo"), *(len(p) for p in ph.features)) + 2
+    cw = max(len("cuts"), *(len(f.cut_label()) for f in ph.features.values())) + 2
+    print(f"{'photo':<{idw}}{'mask':<8}{'cuts':<{cw}}{'focal':<10}{'aspect':>7}  cover")
     for pid, f in ph.features.items():
         ok, why = eligible(ph.items[pid])
-        cuts = f.cut_label()
-        print(f"{pid[:23]:<24}{f.method:<8}{cuts:<26}{f.focal_source:<10}{f.aspect:7.2f}  {'yes' if ok else 'no: ' + why}")
+        print(f"{pid:<{idw}}{f.method:<8}{f.cut_label():<{cw}}{f.focal_source:<10}{f.aspect:7.2f}  {'yes' if ok else 'no: ' + why}")
     return 0
 
 

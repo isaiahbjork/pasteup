@@ -71,14 +71,15 @@ def make(
         reasons = "; ".join(f"{i}: {eligible(it, preset.canvas.width)[1]}" for i, it in ph.items.items() if i not in heroes)
         raise InputError(
             f"the {preset.name} cover needs {preset.collage.count} photos it can cut out cleanly; "
-            f"{len(heroes)} of {len(ph.items)} qualify ({', '.join(heroes) or 'none'}). Left out: {reasons}"
+            f"{len(heroes)} of {len(ph.items)} qualify ({', '.join(heroes) or 'none'})"
+            + (f". Left out: {reasons}" if reasons else ". Add more photos.")
         )
 
     photos = [(pid, str(path)) for pid, path in ph.paths.items()]
     full = [pid for pid, c in ph.cutouts.items() if c.method != "alpha"]  # photos with their own background
     fits = lambda c: check_fit(_context(preset, brief, c, ph, seed))
     copy, responses = write(brief, preset.slides, photos, provider, fits, hero_ids=heroes, full_ids=full)
-    log(f"copy: {copy.source['provider']} {copy.source['model']}, {copy.source['requests']} request(s)" + (", shortened once to fit" if copy.source["repaired"] else ""))
+    log(f"copy: {copy.source['provider']} {copy.source['model']}, {copy.source['requests']} request(s)" + (", one repair turn" if copy.source["repaired"] else ""))
 
     ctx = _context(preset, brief, copy, ph, seed)
     out = Path(out)
