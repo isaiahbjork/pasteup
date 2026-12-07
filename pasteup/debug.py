@@ -217,7 +217,7 @@ def _with_panel(img: Image.Image, slide, ctx, status, centre) -> Image.Image:
         for n, p in enumerate(slide.layout.ordered(), 1):
             it = ctx.items[p.id]
             cuts = it.feat.cut_label().replace("-", "no cuts") if it.feat.cuts else "no cuts"
-            line(f"{n} {p.id[:20]}", (230, 230, 230), small, 28)
+            line(f"{n} {p.id[:36]}", (230, 230, 230), small, 28)
             line(f"   h{p.height:.0f} angle {p.angle:+.0f}  {cuts}", (160, 160, 160), small, 30)
         y += 16
         line("search", (150, 150, 150), small, 32)
@@ -234,7 +234,7 @@ def _with_panel(img: Image.Image, slide, ctx, status, centre) -> Image.Image:
             line("photos", (150, 150, 150), small, 32)
             for ph in slide.photos:
                 cuts = ph.item.feat.cut_label() if ph.item.feat.cuts else "no cuts"
-                line(f"{ph.item.id[:22]}", (230, 230, 230), small, 28)
+                line(f"{ph.item.id[:38]}", (230, 230, 230), small, 28)
                 line(f"   {'print' if ph.as_card else 'cutout'}, {cuts}", (160, 160, 160), small, 30)
             if total:
                 y += 8
