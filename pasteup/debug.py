@@ -19,7 +19,7 @@ from .geometry import paste_mask, top_left
 from .raster import dilate
 from .render import hex_rgb, lightness
 
-PANEL = 560
+PANEL = 680
 PALETTE = ["#e4572e", "#2e86ab", "#7b2cbf", "#3bb273", "#f4a259", "#d1495b"]
 BLUE = (47, 107, 255)
 GREEN = (24, 160, 88)
@@ -181,12 +181,12 @@ def _with_panel(img: Image.Image, slide, ctx, status, centre) -> Image.Image:
     out = Image.new("RGB", (W + PANEL, H), (20, 20, 20))
     out.paste(img, (0, 0))
     d = ImageDraw.Draw(out)
-    big, mid, small = _mono(34), _mono(25), _mono(22)
+    big, mid, small = _mono(40), _mono(30), _mono(26)
     x, y = W + 32, 40
     d.text((x, y), slide.kind.upper(), font=big, fill=(255, 255, 255))
     y += 60
 
-    def line(text, color=(210, 210, 210), font=mid, step=36):
+    def line(text, color=(210, 210, 210), font=mid, step=42):
         nonlocal y
         d.text((x, y), text, font=font, fill=color)
         y += step
@@ -198,7 +198,7 @@ def _with_panel(img: Image.Image, slide, ctx, status, centre) -> Image.Image:
     total = sum(len(pts) for pts in status.values())
     if slide.layout is not None:
         rep = slide.layout.report
-        line("hard constraints", (150, 150, 150), small, 32)
+        line("hard constraints", (150, 150, 150), small, 38)
         check(showing == 0, f"cut edges hidden  {total - showing}/{total}")
         check(rep.violations.get("type", 0) == 0, "type clear of photos")
         check(all(i.focal_hidden <= 0.1 for i in rep.items), "faces / focal visible")
@@ -208,8 +208,8 @@ def _with_panel(img: Image.Image, slide, ctx, status, centre) -> Image.Image:
         top = max(rep.energy.values()) or 1
         for k, v in sorted(rep.energy.items(), key=lambda kv: -kv[1]):
             d.text((x, y), f"{k:<10}{v:8.4f}", font=small, fill=(220, 220, 220))
-            d.rectangle((x + 330, y + 6, x + 330 + int(170 * v / top), y + 20), fill=(214, 51, 132))
-            y += 30
+            d.rectangle((x + 390, y + 8, x + 390 + int(200 * v / top), y + 24), fill=(214, 51, 132))
+            y += 34
         if centre:
             line(f"weight centre x = {centre[0] / W:.3f} of width", (200, 200, 200), small, 30)
         y += 16
@@ -222,8 +222,8 @@ def _with_panel(img: Image.Image, slide, ctx, status, centre) -> Image.Image:
         y += 16
         line("search", (150, 150, 150), small, 32)
         for note in slide.layout.notes[-6:]:
-            for chunk in _wrap(note, 38):
-                line(chunk, (170, 170, 170), small, 28)
+            for chunk in _wrap(note, 40):
+                line(chunk, (170, 170, 170), small, 32)
     else:
         line("type", (150, 150, 150), small, 32)
         for name, b in slide.blocks:

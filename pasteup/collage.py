@@ -12,6 +12,7 @@ Hard constraints (a layout that breaks one is never chosen over one that doesn't
 - The type is clear: no subject pixel inside the cover's type boxes.
 - Faces and focal regions stay visible: at most 10% of their points hidden.
 - Nothing is buried: each photo keeps at least 35% of its area visible.
+- No upscaling: no photo drawn taller than 1.3x its own pixels.
 
 Energy (lower is better), weights in `Weights`:
 
@@ -203,6 +204,7 @@ def evaluate(state: list[Placement], items: dict[str, Item], frame: Frame, weigh
         if x1 > x0 and y1 > y0:
             text_hit += float(union[y0:y1, x0:x1].mean())
     outside = sum(1.0 for p in state if not (0 <= p.cx <= frame.width and 0 <= p.cy <= frame.height * 1.25))
+    upscale = sum(max(0.0, p.height / items[p.id].max_height - 1.0) for p in state)
 
     violations = {
         "cuts": (cuts_showing / max(1, cuts_total)) + 0.02 * cuts_showing + 2.0 * cut_distance / max(1, cuts_total),
@@ -210,6 +212,7 @@ def evaluate(state: list[Placement], items: dict[str, Item], frame: Frame, weigh
         "focal": focal_pen,
         "buried": buried_pen,
         "outside": outside,
+        "upscale": 10.0 * upscale,
     }
 
     band = round(frame.band_top * F)
@@ -249,12 +252,12 @@ def evaluate(state: list[Placement], items: dict[str, Item], frame: Frame, weigh
         "overlap": weights.overlap * overlap,
         "hierarchy": weights.hierarchy * hierarchy,
         "offslide": weights.offslide * offslide / len(state),
-        "variety": weights.variety * 0.06 * max(0, faces - 1),
+        "variety": weights.variety * 0.2 * max(0, faces - 1),
         "tilt": weights.tilt * sum(((abs(p.angle) - weights.tilt_target) / 12.0) ** 2 for p in state) / len(state),
         "rhythm": weights.rhythm * 0.05 * rhythm,
     }
     v_total = sum(violations.values())
-    feasible = cuts_showing == 0 and text_hit == 0 and focal_pen == 0 and buried_pen == 0 and outside == 0
+    feasible = cuts_showing == 0 and text_hit == 0 and focal_pen == 0 and buried_pen == 0 and outside == 0 and upscale == 0
     total = sum(energy.values()) + PENALTY * v_total
     return Report(energy, violations, total, feasible, reports)
 
@@ -309,7 +312,7 @@ def side_preference(it: Item) -> int:
     return (-1 if "left" in s else 0) + (1 if "right" in s else 0)
 
 
-def eligible(it: Item) -> tuple[bool, str]:
+def eligible(it: Item, width: int = 1080) -> tuple[bool, str]:
     """Can this photo go in the cover collage at all?"""
     sides = it.feat.cut_sides()
     if it.kind != "cutout":
@@ -318,12 +321,17 @@ def eligible(it: Item) -> tuple[bool, str]:
         return False, "cut by the top of its frame; the type sits above the collage, so that edge can't be hidden"
     if not 0.45 <= it.feat.aspect <= 2.8:
         return False, f"aspect {it.feat.aspect:.2f} is too extreme for the collage"
+    if {"left", "right"} <= sides:
+        need = (width + 8) * it.feat.aspect / it.h
+        if need > 1.3:
+            return False, f"cut on both sides, so it must span the slide, which would mean enlarging it {need:.2f}x (the cap is 1.3x)"
     return True, ""
 
 
-def _rank(it: Item, hero: str | None) -> float:
+def _rank(it: Item, hero: str | None, avoid: frozenset[str] = frozenset()) -> float:
     f = it.feat
-    return (2.0 if it.id == hero else 0.0) + (0.6 if f.focal_source == "face" else 0.0) + 0.5 * f.chroma + 0.3 * f.fill
+    used = 0.8 if it.id in avoid and it.id != hero else 0.0  # already on an inner slide
+    return (2.0 if it.id == hero else 0.0) + (0.6 if f.focal_source == "face" else 0.0) + 0.5 * f.chroma + 0.3 * f.fill - used
 
 
 def initial_state(group: list[Item], frame: Frame, hero: str | None, rng: random.Random) -> list[Placement]:
@@ -343,7 +351,7 @@ def initial_state(group: list[Item], frame: Frame, hero: str | None, rng: random
         w = h / it.feat.aspect
         sides = it.feat.cut_sides()
         if {"left", "right"} <= sides:
-            h = max(h, 1.12 * W * it.feat.aspect)
+            h = min(it.max_height, max(h, 1.12 * W * it.feat.aspect))
             w = h / it.feat.aspect
             cx = W / 2
         elif "left" in sides:
@@ -371,14 +379,16 @@ def solve(
     weights: Weights | None = None,
     quick_iters: int = 160,
     long_iters: int = 1100,
+    avoid: frozenset[str] = frozenset(),
 ) -> Layout:
+    """Find the cover layout. `avoid`: photos already used on inner slides, ranked lower."""
     weights = weights or Weights()
     by_id = {it.id: it for it in items}
     notes: list[str] = []
 
     pool = []
     for it in items:
-        ok, why = eligible(it)
+        ok, why = eligible(it, frame.width)
         if ok:
             pool.append(it)
         else:
@@ -391,7 +401,7 @@ def solve(
     if hero and hero not in {it.id for it in pool}:
         notes.append(f"hero {hero} is not eligible for the cover; choosing one from the photos")
         hero = None
-    ranked = sorted(pool, key=lambda it: (-_rank(it, hero), it.id))
+    ranked = sorted(pool, key=lambda it: (-_rank(it, hero, avoid), it.id))
     hero = hero or ranked[0].id
     head, rest = by_id[hero], [it for it in ranked if it.id != hero][:6]
 

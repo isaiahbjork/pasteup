@@ -103,9 +103,10 @@ def cover(ctx: Context, draw: bool = True) -> Slide:
         band_top=dek.bottom + ctx.preset.collage.type_gap, paper_lightness=lightness(ctx.colors.paper),
     )
     hero = ctx.copy.hero or ctx.brief.hero or None
+    inner = frozenset(_inner_photos(ctx.copy))
     layout = solve(
         list(ctx.items.values()), frame, count=ctx.preset.collage.count, hero=hero, seed=ctx.seed,
-        weights=Weights(tilt_target=ctx.preset.collage.tilt),
+        weights=Weights(tilt_target=ctx.preset.collage.tilt), avoid=inner,
     )
     im = paper(ctx.preset, ctx.seed).convert("RGBA")
     photos = []
@@ -116,21 +117,37 @@ def cover(ctx: Context, draw: bool = True) -> Slide:
     return Slide("cover", blocks, photos, _finish(ctx, im, ctx.seed), layout, frame)
 
 
+def _inner_photos(copy: DeckCopy) -> list[str]:
+    out = []
+    for kind, fields_ in copy.slides.items():
+        if kind == "cover":
+            continue
+        if "image" in fields_:
+            out.append(fields_["image"])
+        for st in fields_.get("steps", []):
+            out.append(st["image"])
+    return out
+
+
 # ---------------------------------------------------------------- feature
 def anchored(item: Item, W: int, H: int, top_limit: float, max_w: float) -> tuple[Placement, bool]:
     """Place one photo so its cuts run off the slide: a bottom cut sits on the bottom edge,
     a right cut on the right edge. Photos with cuts aren't tilted (a tilt lifts a corner
-    of the cut back into view). Uncut photos float, slightly tilted."""
+    of the cut back into view). Uncut photos float, slightly tilted. A photo that would
+    have to be enlarged past 1.3x to do that is shown whole, as a print."""
     sides = item.feat.cut_sides()
     asp = item.feat.aspect
+
+    def as_print() -> tuple[Placement, bool]:
+        h = min(0.5 * H, H - top_limit - 150, 0.82 * W * asp, item.max_height)
+        return Placement(item.id, h, W / 2 + 30, H - 0.5 * h - 150, -3.0, 0), True
+
     if _uses_card(item):
-        h = min(0.4 * H, max_w * asp)
-        return Placement(item.id, h, W - 0.5 * h / asp - 40, H - 0.5 * h - 170, -3.0, 0), True
+        return as_print()
     if {"left", "right"} <= sides:
         h = (W + 8) * asp
-        if H + 4 - h < top_limit:
-            h = min(0.4 * H, max_w * asp)
-            return Placement(item.id, h, W - 0.5 * h / asp - 40, H - 0.5 * h - 170, -3.0, 0), True
+        if H + 4 - h < top_limit or h > item.max_height:
+            return as_print()
         return Placement(item.id, h, W / 2, H + 4 - h / 2, 0.0, 0), False
     h = min(0.64 * H, H - top_limit, max_w * asp, item.max_height)
     w = h / asp
@@ -169,7 +186,7 @@ def feature(ctx: Context, draw: bool = True) -> Slide:
     occ = _occupied(ctx, photos)
     body = flow_around(
         c["body"], t.body, x0=S.left, x1=S.right, y0=title.bottom + 48, y1=S.bottom, occupied=occ,
-        pad=34, min_width=300, field_name="slides.feature.body",
+        pad=34, min_width=360, field_name="slides.feature.body", max_scale=1.2,
     )
     blocks = [("headline", title), ("body", body)]
     if not draw:
@@ -194,8 +211,8 @@ def steps(ctx: Context, draw: bool = True) -> Slide:
     def text_column(i: int, y: float) -> list[tuple[str, Block]]:
         x = S.left + i * (col + gap)
         num = set_block(f"{i + 1:02d}", num_style, x=x, y=y, width=col, max_lines=1, field_name=f"slides.steps.steps[{i}].number")
-        lab = set_block(items[i]["label"], t.label, x=x, y=num.bottom + 20, width=col, max_lines=2, field_name=f"slides.steps.steps[{i}].label", balance=False)
-        note = set_block(items[i]["note"], note_style, x=x, y=lab.bottom + 16, width=col, max_lines=5, field_name=f"slides.steps.steps[{i}].note", balance=False)
+        lab = set_block(items[i]["label"], t.label, x=x, y=num.bottom + 20, width=col, max_lines=2, field_name=f"slides.steps.steps[{i}].label")
+        note = set_block(items[i]["note"], note_style, x=x, y=lab.bottom + 16, width=col, max_lines=5, field_name=f"slides.steps.steps[{i}].note")
         return [(f"number {i + 1}", num), (f"label {i + 1}", lab), (f"note {i + 1}", note)]
 
     probe = [text_column(i, 0) for i in range(n)]
@@ -254,7 +271,7 @@ def band(ctx: Context, draw: bool = True) -> Slide:
     y = title.bottom + 56
     for i, pt in enumerate(c["points"]):
         num = set_block(f"{i + 1:02d}", num_style, x=S.left, y=y, width=90, max_lines=1, field_name=f"slides.band.points[{i}].number")
-        txt = set_block(pt, point_style, x=S.left + 104, y=y + 2, width=S.rail_x - S.left - 104, max_lines=3, field_name=f"slides.band.points[{i}]", balance=False)
+        txt = set_block(pt, point_style, x=S.left + 104, y=y + 2, width=S.rail_x - S.left - 104, max_lines=3, field_name=f"slides.band.points[{i}]")
         blocks += [(f"number {i + 1}", num), (f"point {i + 1}", txt)]
         y = max(num.bottom, txt.bottom) + 34
     band_top = round(y + 30)
@@ -308,7 +325,7 @@ def note(ctx: Context, draw: bool = True) -> Slide:
         out = [("headline", title), ("sub", sub), ("label", lab)]
         y = lab.bottom + 26
         for i, ln in enumerate(c["lines"]):
-            b = set_block(ln, line_style, x=box_x0 + pad, y=y, width=box_x1 - box_x0 - 2 * pad, max_lines=3, field_name=f"slides.note.lines[{i}]", balance=False)
+            b = set_block(ln, line_style, x=box_x0 + pad, y=y, width=box_x1 - box_x0 - 2 * pad, max_lines=3, field_name=f"slides.note.lines[{i}]")
             out.append((f"line {i + 1}", b))
             y = b.bottom + 18
         return out, Rect(box_x0, by, box_x1, y + pad - 18)
@@ -359,17 +376,28 @@ def _hits(ctx: Context, ph: PlacedPhoto, rects: list[Rect]) -> bool:
 def close(ctx: Context, draw: bool = True) -> Slide:
     c, t, S = ctx.copy.slides["close"], ctx.preset.type, ctx.preset.safe
     width = S.right - S.left
-    brand = set_block(ctx.brief.brand, t.headline, x=S.left, y=S.top + 90, width=width, align="center", max_lines=2, field_name="brief.brand")
-    head = set_block(c["headline"], _scaled(t.title, 0.62), x=S.left + 40, y=brand.bottom + 64, width=width - 80, align="center", max_lines=3, field_name="slides.close.headline")
-    line = set_block(c["line"], t.dek, x=S.left + 60, y=head.bottom + 30, width=width - 120, align="center", max_lines=3, field_name="slides.close.line")
-    cta = set_block(c["cta"], replace(t.label, color="accent", underline=True), x=S.left, y=line.bottom + 52, width=width, align="center", max_lines=1, field_name="slides.close.cta")
-    blocks = [("brand", brand), ("headline", head), ("line", line), ("cta", cta)]
+    cta_style = _scaled(t.label, max(1.0, 44 / t.label.size), color="accent", underline=True)
     it = ctx.items[c["image"]]
-    top = cta.bottom + 90
-    p, card = anchored(it, ctx.W, ctx.H, top, 0.7 * ctx.W)
-    if not card and not it.feat.cut_sides():
-        h = min(0.46 * ctx.H, ctx.H - top - 60, 0.7 * ctx.W * it.feat.aspect, it.max_height)
-        p = Placement(it.id, h, ctx.W / 2, top + h / 2 + 10, 3.0, 0)
+
+    def build(y0: float) -> list[tuple[str, Block]]:
+        brand = set_block(ctx.brief.brand, t.headline, x=S.left, y=y0, width=width, align="center", max_lines=2, field_name="brief.brand")
+        head = set_block(c["headline"], _scaled(t.title, 0.62), x=S.left + 40, y=brand.bottom + 64, width=width - 80, align="center", max_lines=3, field_name="slides.close.headline")
+        line = set_block(c["line"], t.dek, x=S.left + 60, y=head.bottom + 30, width=width - 120, align="center", max_lines=3, field_name="slides.close.line")
+        cta = set_block(c["cta"], cta_style, x=S.left, y=line.bottom + 56, width=width, align="center", max_lines=2, field_name="slides.close.cta")
+        return [("brand", brand), ("headline", head), ("line", line), ("cta", cta)]
+
+    blocks = build(S.top + 90)
+    text_h = blocks[-1][1].bottom - (S.top + 90)
+    uncut = not _uses_card(it) and not it.feat.cut_sides()
+    if uncut:
+        # the type and the product as one group, centred in the slide above the caption zone
+        h = min(0.5 * ctx.H, 0.78 * ctx.W * it.feat.aspect, it.max_height, S.bottom + 260 - (S.top + 90) - text_h - 90)
+        slack = (S.bottom + 260 - (S.top + 90)) - (text_h + 90 + h)
+        blocks = build(S.top + 90 + max(0.0, slack * 0.45))
+        top = blocks[-1][1].bottom + 90
+        p, card = Placement(it.id, h, ctx.W / 2, top + h / 2, 3.0, 0), False
+    else:
+        p, card = anchored(it, ctx.W, ctx.H, blocks[-1][1].bottom + 90, 0.8 * ctx.W)
     photos = [PlacedPhoto(it, p, card)]
     if not draw:
         return Slide("close", blocks, photos)

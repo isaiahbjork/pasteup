@@ -57,6 +57,11 @@ class Item:
         x0, y0, x1, y1 = feat.bbox
         rgba = cut.rgba() if feat.kind == "cutout" else cut.rgb.convert("RGBA")
         self.rgba = rgba.crop(feat.bbox)
+        if feat.kind == "cutout" and cut.method == "vision":
+            # choke the soft edge a little: the faint outer fringe of a mask carries the
+            # old background's colour, which shows as a grey halo on light paper
+            a = np.asarray(self.rgba.getchannel("A")).astype(np.float32)
+            self.rgba.putalpha(Image.fromarray(np.clip((a - 40) * (255 / 215), 0, 255).astype(np.uint8)))
         self.alpha = np.asarray(self.rgba)[:, :, 3]
         self.w, self.h = self.rgba.size
         self.max_height = 1.3 * self.h  # never enlarge a photo more than 1.3x its own pixels
