@@ -97,7 +97,7 @@ def make(
         entries.append({
             "index": n, "kind": kind, "file": name, "debug": f"debug/{name}" if with_debug else None,
             "text": s.text(), "photos": used,
-            "alt": s.text() + (". Photos: " + " ".join(a.rstrip(".") + "." for a in alts) if alts else ""),
+            "alt": s.text().rstrip(".") + (". Photos: " + " ".join(a.rstrip(".") + "." for a in alts) if alts else ""),
         })
         log(f"  {name}" + (f"  collage: {', '.join(p.id for p in s.layout.ordered())}, {'all constraints met' if s.layout.report.feasible else 'NOT all constraints met'}" if s.layout else ""))
 

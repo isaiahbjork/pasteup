@@ -185,20 +185,37 @@ def feature(ctx: Context, draw: bool = True) -> Slide:
     photos = [PlacedPhoto(item, p, card)]
     occ = _occupied(ctx, photos)
 
-    def text(y0: float) -> tuple[Block, Block]:
+    photo_top = p.cy - 0.5 * p.height
+    side = "left" if p.cx < 0.4 * ctx.W else "right" if p.cx > 0.6 * ctx.W else None
+
+    def text(y0: float, measure: float = 1.0) -> tuple[Block, Block]:
         head = set_block(c["headline"], t.title, x=S.left, y=y0, width=S.right - S.left, max_lines=3, field_name="slides.feature.headline")
+        span = (S.right - S.left) * measure
+        x0, x1 = (S.right - span, S.right) if side == "left" else (S.left, S.left + span)
         body = flow_around(
-            c["body"], t.body, x0=S.left, x1=S.right, y0=head.bottom + 48, y1=S.bottom, occupied=occ,
+            c["body"], t.body, x0=x0, x1=x1, y0=head.bottom + 48, y1=S.bottom, occupied=occ,
             pad=34, min_width=360, field_name="slides.feature.body", max_scale=1.35,
         )
         return head, body
 
+    measure = 1.0
     title, body = text(S.top + 20)
-    # a short body over a small photo leaves a hole between them: move the type down
-    # so the gap above it and the gap below it read as one composition
-    slack = (p.cy - 0.5 * p.height) - 90 - body.bottom
+    if side and body.bottom < photo_top:
+        # a short body over a photo at one side leaves a hole beside the photo: narrow
+        # the measure on the other side until the text runs down alongside it
+        for m in (0.84, 0.72, 0.64):
+            try:
+                title, body = text(S.top + 20, m)
+            except Overflow:
+                break
+            measure = m
+            if body.bottom >= photo_top + 0.2 * p.height:
+                break
+    # still a gap between the type and the photo: move the type down so the space
+    # above it and the space below it read as one composition
+    slack = photo_top - 90 - body.bottom
     if slack > 120:
-        title, body = text(S.top + 20 + 0.45 * slack)
+        title, body = text(S.top + 20 + 0.45 * slack, measure)
     blocks = [("headline", title), ("body", body)]
     if not draw:
         return Slide("feature", blocks, photos)

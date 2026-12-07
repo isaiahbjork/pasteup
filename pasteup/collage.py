@@ -402,33 +402,40 @@ def solve(
         hero = None
     ranked = sorted(pool, key=lambda it: (-_rank(it, hero), it.id))
     hero = hero or ranked[0].id
+    head = by_id[hero]
     others = [it for it in ranked if it.id != hero]
     fresh = [it for it in others if it.id not in avoid]
-    if len(fresh) >= count - 1:
-        # photos already on the inner slides only come in when there aren't enough others
-        if len(fresh) < len(others):
-            notes.append(f"left out {len(others) - len(fresh)} photo(s) already used inside the deck")
-        others = fresh
-    head, rest = by_id[hero], others[:6]
 
-    trials = []
-    for combo in itertools.combinations(rest, count - 1):
-        group = [head, *combo]
-        key = zlib.crc32(("|".join(sorted(g.id for g in group)) + f"#{seed}").encode())
-        rng = random.Random(key)
-        start = initial_state(group, frame, hero, rng)
-        best, rep = anneal(start, by_id, frame, weights, hero, rng, quick_iters)
-        trials.append((rep.feasible, -rep.total, key, best, rep))
-    trials.sort(key=lambda t: (not t[0], -t[1], t[2]))
-    notes.append(f"scored {len(trials)} groups of {count} around hero {hero}")
+    def search(rest: list[Item]) -> tuple[Report, int, list[Placement]]:
+        trials = []
+        for combo in itertools.combinations(rest[:6], count - 1):
+            group = [head, *combo]
+            key = zlib.crc32(("|".join(sorted(g.id for g in group)) + f"#{seed}").encode())
+            rng = random.Random(key)
+            start = initial_state(group, frame, hero, rng)
+            best, rep = anneal(start, by_id, frame, weights, hero, rng, quick_iters)
+            trials.append((rep.feasible, -rep.total, key, best, rep))
+        trials.sort(key=lambda t: (not t[0], -t[1], t[2]))
+        notes.append(f"scored {len(trials)} groups of {count} around hero {hero}")
+        finals = []
+        for feasible, neg, key, state, rep in trials[:3]:
+            rng = random.Random(key ^ 0x9E3779B9)
+            best, r = anneal(state, by_id, frame, weights, hero, rng, long_iters, t0=0.6)
+            finals.append((r, key, best))
+        finals.sort(key=lambda t: (not t[0].feasible, t[0].total, t[1]))
+        return finals[0]
 
-    finals = []
-    for feasible, neg, key, state, rep in trials[:3]:
-        rng = random.Random(key ^ 0x9E3779B9)
-        best, r = anneal(state, by_id, frame, weights, hero, rng, long_iters, t0=0.6)
-        finals.append((r, key, best))
-    finals.sort(key=lambda t: (not t[0].feasible, t[0].total, t[1]))
-    rep, key, state = finals[0]
+    if len(fresh) >= count - 1 and len(fresh) < len(others):
+        # photos already on the inner slides come in only when the rest can't make a clean cover
+        notes.append(f"first without the {len(others) - len(fresh)} photo(s) already used inside the deck")
+        rep, key, state = search(fresh)
+        if not rep.feasible:
+            notes.append("no clean cover from those; trying again with every photo")
+            r2, k2, s2 = search(others)
+            if _better(r2, rep):
+                rep, key, state = r2, k2, s2
+    else:
+        rep, key, state = search(others)
 
     if not rep.feasible and rep.violations["cuts"] > 0:
         state, rep = _cover_plate(state, rep, pool, by_id, frame, weights, hero, key, notes, long_iters)

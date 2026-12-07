@@ -54,9 +54,13 @@ def _run(path: Path) -> tuple[Image.Image | None, list[dict]] | None:
         return None
     with tempfile.TemporaryDirectory(prefix="pasteup-") as tmp:
         mask, faces = Path(tmp) / "mask.png", Path(tmp) / "faces.json"
-        proc = subprocess.run(
-            [str(binary), str(path), str(mask), str(faces)], capture_output=True, text=True, timeout=60
-        )
+        try:
+            proc = subprocess.run(
+                [str(binary), str(path), str(mask), str(faces)], capture_output=True, text=True, timeout=120
+            )
+        except subprocess.TimeoutExpired:
+            print(f"pasteup: Vision took over 2 minutes on {path}; using the fallback cutout", file=sys.stderr)
+            return None
         if proc.returncode not in (0, 3):
             raise RuntimeError(f"Vision failed on {path}: {proc.stderr.strip()}")
         face_list = json.loads(faces.read_text())["faces"] if faces.exists() else []
