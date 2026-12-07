@@ -11,8 +11,8 @@ jobs:
       matrix:
         python: ["3.11", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
           cache: pip
@@ -22,7 +22,7 @@ jobs:
         run: pasteup make samples/dew-theory/images --brief samples/dew-theory/brief.toml --out out/dew-theory
       - name: The offline test model runs too
         run: pasteup make samples/hearthwood/images --brief samples/hearthwood/brief.toml --copy test --no-debug --out out/hearthwood-test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: matrix.python == '3.13'
         with:
           name: sample-decks
