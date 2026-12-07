@@ -47,3 +47,14 @@ def test_photos_cut_at_the_top_are_left_out_with_a_reason(cutout_factory):
     items = [Item(c, analyze(c)) for c in tops]
     with pytest.raises(InfeasibleLayout, match="needs 3 photos"):
         solve(items, FRAME, count=3)
+
+
+def test_a_photo_cut_on_both_sides_is_never_enlarged_past_the_cap(cutout_factory):
+    from pasteup.collage import eligible
+    from pasteup.slides import anchored
+
+    wide = Item(cutout_factory("band", (500, 300), "rect", (0, 40, 500, 300)), analyze(cutout_factory("band", (500, 300), "rect", (0, 40, 500, 300))))
+    ok, why = eligible(wide)
+    assert not ok and "1.3x" in why  # it would have to span the 1080 px slide
+    p, as_print = anchored(wide, 1080, 1920, top_limit=600, max_w=900)
+    assert as_print and p.height <= wide.max_height + 0.5

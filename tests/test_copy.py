@@ -105,6 +105,40 @@ def test_repeats_back_to_back_and_the_hero_are_flagged_but_a_later_return_is_not
     assert any("slides.close.image" in e and "cover's hero" in e for e in errors), errors
 
 
+def test_the_brief_is_checked_must_mention_and_avoid():
+    data = good_answer(["a", "b"])
+    copy, errors = validate(data, SLIDES, ["a", "b"], must=["a scale", "SPF"], avoid=["three steps"])
+    assert copy is None
+    assert any("'a scale'" in e and "'scale' is missing" in e for e in errors), errors
+    assert not any("'SPF'" in e for e in errors)  # "SPF in the morning" is in the note
+    assert any(e.startswith("slides.cover: uses 'three steps'") for e in errors), errors
+
+
+def test_the_hero_is_chosen_only_from_photos_that_can_carry_the_cover():
+    sc = schema(SLIDES, ["a", "b", "c"], hero_ids=["b", "c"])
+    assert sc["properties"]["hero"]["enum"] == ["b", "c"]
+    copy, errors = validate(good_answer(["a", "b", "c"]), SLIDES, ["a", "b", "c"], hero_ids=["b", "c"])
+    assert copy is None and any(e.startswith("hero: 'a' can't carry the cover") for e in errors), errors
+
+
+def test_too_few_cover_photos_stops_before_any_model_call(tmp_path, cutout_factory):
+    from pasteup.deck import make
+    from pasteup.images import InputError
+
+    for i in range(2):
+        cutout_factory(f"p{i}").rgba().save(tmp_path / f"p{i}.png")
+    (tmp_path / "brief.toml").write_text('brand = "B"\ntopic = "t"\n')
+
+    class Never:
+        name = "never"
+
+        def complete(self, req):
+            raise AssertionError("the model was called")
+
+    with pytest.raises(InputError, match="needs 3 photos"):
+        make(tmp_path, tmp_path / "brief.toml", tmp_path / "out", Never(), use_vision=False, log=lambda *_: None)
+
+
 class Capture:
     """Wraps a provider and keeps the requests it was sent."""
 

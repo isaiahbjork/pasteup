@@ -39,3 +39,27 @@ def test_bold_runs_keep_their_punctuation():
     assert runs("it is **bitter, not sweet**. done") == [
         ("it", False), ("is", False), ("bitter,", True), ("not", True), ("sweet.", True), ("done", False)
     ]
+
+
+def test_the_next_line_clears_a_comma_and_the_underline():
+    style = TextStyle(font="Fraunces", size=138, weight=900, case="upper", line_height=0.96, underline=True)
+    b = set_block("tight, flaky skin? your jaw, again", style, x=0, y=0, width=900, max_lines=4)
+    from pasteup.typeset import _line_bottom, cap_height
+
+    for prev, nxt in zip(b.lines, b.lines[1:]):
+        ink_bottom = prev.baseline + _line_bottom(style, b.size, prev)
+        assert nxt.baseline - cap_height(style, b.size) > ink_bottom
+
+
+def test_flowed_text_does_not_end_on_one_word():
+    occ = np.zeros((1920, 1080), bool)
+    for width in range(700, 1000, 20):  # whatever the measure, the last line holds more than one word
+        b = flow_around("the boring step is the one that protects the rest of it, and it counts", BODY,
+                        x0=60, x1=60 + width, y0=300, y1=1400, occupied=occ)
+        assert len(b.lines) == 1 or len(b.lines[-1].words) > 1, width
+
+
+def test_quotes_are_typographic():
+    from pasteup.typeset import cased
+
+    assert cased("it wasn't \"random\"", "upper") == "IT WASN’T “RANDOM”"
