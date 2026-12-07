@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-DECKS = [("dew-theory", "editorial"), ("hearthwood", "scrapbook"), ("tangent", "noir")]
+DECKS = [("glass-spf", "editorial"), ("glass-breakouts", "scrapbook"), ("glass-night", "noir")]
 PW, PH, GAP, M, LABEL = 280, 498, 34, 40, 46
 HOLD, SWIPE, FPS = 13, 4, 10
 

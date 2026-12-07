@@ -1,0 +1,22 @@
+pasteup
+Copyright (c) 2026 Isaiah Bjorklund
+
+The source code in this repository is released under the MIT License (see LICENSE).
+
+The MIT License does NOT cover the example material:
+
+  - the photos in samples/ (and the masks and recordings derived from them),
+  - the slides rendered from them, in docs/ and on the project's gallery site,
+  - docs/posted.jpg, which shows slideshow covers as they were posted by Glass.
+
+These come from the marketing of Glass, a skincare app by the author: cut-outs
+from its posted slideshow covers, its app screens, its product renders and
+stills from its video creative. They are included only to show what the tool
+does on real material. No rights to reuse, copy or redistribute them are
+granted. The Glass name and marks, and any other brands, products and people
+that appear in them, belong to their respective owners.
+
+To use pasteup, bring your own photos.
+
+Fonts in pasteup/fonts/ are under their own licenses (SIL Open Font License 1.1,
+Apache License 2.0); see pasteup/fonts/licenses/.

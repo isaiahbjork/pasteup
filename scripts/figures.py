@@ -28,7 +28,7 @@ def f(size):
 
 
 def analysis_figure():
-    picks = [("dew-theory", "spf-morning"), ("tangent", "rooftop-cheers"), ("dew-theory", "towel-routine"), ("hearthwood", "pour-over")]
+    picks = [("glass-spf", "gel-mask-iced-latte"), ("glass-spf", "eye-patches-bath"), ("glass-night", "three-step-vanity"), ("glass-night", "phone-do-not-disturb")]
     tiles = []
     cache = {}
     for brand, pid in picks:
@@ -36,7 +36,11 @@ def analysis_figure():
         cut, feat = ph.cutouts[pid], ph.features[pid]
         w, h = cut.size
         s = 460 / max(w, h)
-        im = cut.rgb.resize((round(w * s), round(h * s)), Image.LANCZOS).convert("RGBA")
+        src = cut.rgb
+        if cut.method == "alpha":  # a pre-cut PNG: show it on white, not on whatever sits under its alpha
+            src = Image.new("RGB", cut.size, (255, 255, 255))
+            src.paste(cut.rgb, (0, 0), Image.fromarray(cut.alpha))
+        im = src.resize((round(w * s), round(h * s)), Image.LANCZOS).convert("RGBA")
         a = Image.fromarray(cut.alpha).resize(im.size, Image.BILINEAR)
         dim = Image.new("RGBA", im.size, (255, 255, 255, 170))
         dim.putalpha(Image.fromarray(255 - np.asarray(a)).point(lambda v: int(v * 0.72)))
@@ -72,8 +76,9 @@ def analysis_figure():
 
 def search_figure():
     preset = load_preset("editorial")
-    ph = load_photos(ROOT / "samples" / "dew-theory" / "images", use_vision=False)
-    group = [ph.items[i] for i in ("spf-morning", "oat-cleanser", "serum-drop")]
+    ph = load_photos(ROOT / "samples" / "glass-spf" / "images", use_vision=False)
+    hero = "towel-turban-juice"
+    group = [ph.items[i] for i in ("gel-mask-iced-latte", hero, "sheet-mask-peel")]
     frame = Frame(1080, 1920, [Rect(90, 250, 990, 800)], band_top=830)
     w = Weights(tilt_target=preset.collage.tilt)
     from pasteup.geometry import Placement
@@ -81,13 +86,13 @@ def search_figure():
     # a naive start: three photos in a row, every cut edge on show
     s0 = [Placement(it.id, 560, 200 + i * 340, 1330, 0.0, i) for i, it in enumerate(group)]
     stages = [("start: three in a row", s0)]
-    s1, _ = anneal(s0, ph.items, frame, w, "spf-morning", random.Random(5), 120)
+    s1, _ = anneal(s0, ph.items, frame, w, hero, random.Random(5), 120)
     stages.append(("after 120 steps", s1))
-    s2, _ = anneal(s1, ph.items, frame, w, "spf-morning", random.Random(6), 1400, t0=0.6)
+    s2, _ = anneal(s1, ph.items, frame, w, hero, random.Random(6), 1400, t0=0.6)
     stages.append(("after 1,520 steps", s2))
     panels = []
     for title, st in stages:
-        rep = evaluate(st, ph.items, frame, w, "spf-morning")
+        rep = evaluate(st, ph.items, frame, w, hero)
         im = paper(preset, 1).convert("RGBA")
         for p in sorted(st, key=lambda q: q.z):
             draw_photo(im, ph.items[p.id], p, preset)
@@ -115,7 +120,7 @@ def search_figure():
 
 
 def debug_figure(site: Path):
-    im = Image.open(site / "decks" / "dew-theory" / "debug" / "01-cover.png").convert("RGB")
+    im = Image.open(site / "decks" / "glass-spf" / "debug" / "01-cover.png").convert("RGB")
     im.resize((1093, 1280), Image.LANCZOS).save(ROOT / "docs" / "debug-cover.jpg", quality=86)
 
 

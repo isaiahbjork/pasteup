@@ -19,9 +19,9 @@ jobs:
       - run: pip install -e '.[dev,anthropic]'
       - run: pytest -q
       - name: Make a sample deck from its recording (no key)
-        run: pasteup make samples/dew-theory/images --brief samples/dew-theory/brief.toml --out out/dew-theory
+        run: pasteup make samples/glass-spf/images --brief samples/glass-spf/brief.toml --out out/glass-spf
       - name: The offline test model runs too
-        run: pasteup make samples/hearthwood/images --brief samples/hearthwood/brief.toml --copy test --no-debug --out out/hearthwood-test
+        run: pasteup make samples/glass-breakouts/images --brief samples/glass-breakouts/brief.toml --copy test --no-debug --out out/glass-breakouts-test
       - uses: actions/upload-artifact@v7
         if: matrix.python == '3.13'
         with:

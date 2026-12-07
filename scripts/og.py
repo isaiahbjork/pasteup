@@ -1,6 +1,6 @@
 """Compose docs/og.png (1200x630 link card) from three rendered covers and the signature.
 
-    python scripts/og.py OUT_DIR_WITH_DECKS SIGNATURE_PNG
+    python scripts/og.py SITE_DIR SIGNATURE_PNG   (a built site: SITE_DIR/decks/<name>/01-cover.png)
 """
 
 import sys
@@ -21,7 +21,7 @@ def font(size, weight):
 def main(decks: Path, signature: Path) -> None:
     W, H = 1200, 630
     im = Image.new("RGBA", (W, H), (17, 17, 17, 255))
-    covers = [decks / f"final-{n}" / "01-cover.png" for n in ("dew-theory", "hearthwood", "tangent")]
+    covers = [decks / "decks" / n / "01-cover.png" for n in ("glass-spf", "glass-breakouts", "glass-night")]
     ch = 560
     cw = round(ch * 1080 / 1920)
     spots = [(560, 44, -6), (760, 30, 0), (958, 50, 6)]

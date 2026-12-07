@@ -25,14 +25,18 @@ from pasteup.writer import Replay  # noqa: E402
 
 SITE_URL = "https://isaiahbjork.github.io/pasteup/"
 REPO = "https://github.com/isaiahbjork/pasteup"
-SAMPLES = ["dew-theory", "hearthwood", "tangent"]
+SAMPLES = {  # sample folder: short title for the gallery
+    "glass-spf": "The step you skip",
+    "glass-breakouts": "Chin breakouts run late",
+    "glass-night": "Phone down first",
+}
 TITLE = "pasteup: editorial TikTok slideshows from a folder of photos"
 DESCRIPTION = (
-    "Three sample slideshows made by pasteup. The cover collage is solved from the photos themselves, "
-    "the copy was written by Claude and checked against the layout. Flip through them, or open the debug view."
+    "Three Glass slideshows made by pasteup from the photos in Glass's own posted decks. The cover collage is "
+    "solved from the photos themselves, the copy was written by Claude and checked against the layout."
 )
 NOTES = {
-    "tangent": "The first answer ended the cover line with “afternoon.The swap.]”. Validation caught the glued-on text and sent it back once; the second answer is the one on the slides.",
+    "glass-night": "The first answer ended the cover line with “before you touch your face.pm” and gave the close an 11-word call to action. Both went back in one repair turn; the second answer is the one on the slides.",
 }
 
 esc = html.escape
@@ -46,7 +50,7 @@ def jpeg(src: Path, dst: Path, width: int) -> None:
 
 def render(out: Path) -> list[dict]:
     decks = []
-    for name in SAMPLES:
+    for name, title in SAMPLES.items():
         s = ROOT / "samples" / name
         d = out / "decks" / name
         m = make(s / "images", s / "brief.toml", d, Replay(s / "recording.json"), use_vision=False, log=lambda *_: None)
@@ -56,7 +60,7 @@ def render(out: Path) -> list[dict]:
             jpeg(d / e["file"], d / "web" / f"{stem}.jpg", 720)
             jpeg(d / "debug" / e["file"], d / "web" / f"{stem}-debug.jpg", 1093)
         rec = json.loads((s / "recording.json").read_text())
-        decks.append({"name": name, "manifest": m, "recording": rec, "preset": load_preset(m["preset"])})
+        decks.append({"name": name, "title": title, "manifest": m, "recording": rec, "preset": load_preset(m["preset"])})
         print(f"{name}: {len(m['slides'])} slides, {m['seconds']}s")
     return decks
 
@@ -97,8 +101,8 @@ def deck_html(dk: dict, i: int) -> str:
     <div class="thumbs">{thumbs}</div>
   </div>
   <div class="meta">
-    <div class="eyebrow mono">{esc(preset.name)} preset</div>
-    <h2>{esc(m["brand"])}</h2>
+    <div class="eyebrow mono">{esc(m["brand"])} &middot; {esc(preset.name)} preset</div>
+    <h2>{esc(dk["title"])}</h2>
     <p class="topic">{esc(m["topic"])}</p>
     <p class="muted">{esc(preset.description)}</p>
     <label class="toggle"><input type="checkbox" class="dbg"> <span>Debug view: constraints, cut edges, focal regions, the solver's report</span></label>
@@ -116,7 +120,7 @@ def deck_html(dk: dict, i: int) -> str:
 def page(decks: list[dict], signature_svg: str) -> str:
     total = sum(d["recording"]["totals"]["cost_usd"] for d in decks)
     body = "".join(deck_html(d, i) for i, d in enumerate(decks))
-    nav = " ".join(f'<a href="#{d["name"]}">{esc(d["manifest"]["brand"])}</a>' for d in decks)
+    nav = " ".join(f'<a href="#{d["name"]}">{esc(d["title"])}</a>' for d in decks)
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(TITLE)}</title>
@@ -125,7 +129,7 @@ def page(decks: list[dict], signature_svg: str) -> str:
 <meta property="og:title" content="{esc(TITLE)}"><meta property="og:description" content="{esc(DESCRIPTION)}">
 <meta property="og:url" content="{SITE_URL}"><meta property="og:image" content="{SITE_URL}og.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Three editorial slideshow covers made by pasteup: skincare, coffee and a sparkling tonic. Signed Isaiah Bjorklund.">
+<meta property="og:image:alt" content="Three Glass skincare slideshow covers made by pasteup, in the editorial, scrapbook and noir presets. Signed Isaiah Bjorklund.">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{esc(TITLE)}">
 <meta name="twitter:description" content="{esc(DESCRIPTION)}"><meta name="twitter:image" content="{SITE_URL}og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Crect x='8' y='6' width='12' height='20' rx='2' fill='%23ec5c13' transform='rotate(-8 14 16)'/%3E%3Crect x='13' y='8' width='12' height='18' rx='2' fill='%23ededed' transform='rotate(6 19 17)'/%3E%3C/svg%3E">
@@ -137,14 +141,21 @@ def page(decks: list[dict], signature_svg: str) -> str:
   <div>
     <div class="brand mono">pasteup</div>
     <h1>Editorial TikTok slideshows from a folder of photos.</h1>
-    <p class="lede">The cover collage is laid out by a constraint solver from the photos themselves: where each subject was cropped by its frame, where its face is, how heavy it reads. The copy is written by Claude and checked against the layout before anything is drawn. These three decks were rendered by this site's build, from recorded runs (${total:.2f} of model time in all), with no API key.</p>
+    <p class="lede">The cover collage is laid out by a constraint solver from the photos themselves: where each subject was cropped by its frame, where its face is, how heavy it reads. The copy is written by Claude and checked against the layout before anything is drawn. The photos come from slideshows Glass, a skincare app, posted on TikTok; these three decks were rendered from them by this site's build, from recorded runs (${total:.2f} of model time in all), with no API key.</p>
   </div>
   <div class="links"><a class="btn primary" href="{REPO}">Code on GitHub</a><a class="btn" href="{REPO}#how-the-collage-is-solved">How the collage is solved</a></div>
 </header>
-<nav class="jump mono">{nav}</nav>
-<main>{body}</main>
+<nav class="jump mono">{nav} <a href="#posted">As posted</a></nav>
+<main>{body}
+<section class="posted" id="posted">
+  <div class="eyebrow mono">Where the photos came from</div>
+  <h2>Glass covers as they were posted</h2>
+  <p class="muted">Before pasteup, these were laid out by a hand-tuned script for Glass's TikTok account. The photos in the decks above are the cut-outs from covers like these; pasteup solved new layouts for them from scratch.</p>
+  <img src="posted.jpg" alt="Four Glass slideshow covers as posted on TikTok: the iridescent glass masthead, a script kicker, an underlined serif headline, and face-mask selfies cut out along the bottom" loading="lazy">
+</section>
+</main>
 <footer>
-  <p>The sample brands (Dew Theory, Hearthwood Coffee, Tangent) are the author's own showcase stores; their photos were generated for those stores. Fonts are OFL or Apache licensed and ship with the tool. MIT license.</p>
+  <p>The code is MIT licensed. The example photos and slides on this page are not: they come from Glass's own marketing, are shown only to demonstrate the tool, and the products, brands and people in them belong to their owners (see <a href="{REPO}/blob/main/NOTICE">NOTICE</a>). Fonts are OFL or Apache licensed and ship with the tool.</p>
   <a class="sig" href="https://isaiahbjork.com" aria-label="Built by Isaiah Bjorklund">{signature_svg}</a>
 </footer>
 <script>{JS}</script>
@@ -192,6 +203,7 @@ dd{margin:0;color:var(--muted)}.tags{color:var(--text);font-family:var(--mono);f
 .stack{margin:8px 0 0;padding-left:20px}.stack li{margin:2px 0}.stack li span:first-child{color:var(--text);margin-right:10px}.stack .mono{font-size:12px;color:var(--soft)}
 .note{margin:22px 0 0;padding:12px 14px;border-left:2px solid var(--accent);background:var(--panel);color:var(--muted);font-size:14px}
 .files{margin-top:22px;font-size:13px;color:var(--soft)}
+.posted{padding:56px 0;border-top:1px solid var(--line)}.posted .muted{max-width:680px}.posted img{width:100%;height:auto;border-radius:14px;display:block;box-shadow:0 0 0 1px #262626}
 footer{max-width:1180px;margin:0 auto;padding:40px 24px 64px;border-top:1px solid var(--line);display:flex;gap:32px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 footer p{color:var(--soft);font-size:13px;max-width:640px;margin:0}
 .sig svg{height:44px;width:auto;display:block;opacity:.9}
@@ -225,6 +237,7 @@ def main() -> None:
     sig = (ROOT / "docs" / "signature.svg").read_text()
     (out / "index.html").write_text(page(decks, sig))
     shutil.copy(ROOT / "docs" / "og.png", out / "og.png")
+    jpeg(ROOT / "docs" / "posted.jpg", out / "posted.jpg", 1600)
     (out / ".nojekyll").write_text("")
     print(f"site written to {out}")
 
