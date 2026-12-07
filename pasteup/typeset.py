@@ -51,12 +51,21 @@ def font(style: TextStyle, size: int | None = None, bold: bool = False) -> Image
 
 def cased(text: str, case: str) -> str:
     if case == "upper":
-        return text.upper()
-    if case == "lower":
-        return text.lower()
-    if case == "title":
-        return " ".join(w[:1].upper() + w[1:] for w in text.split(" "))
-    return text
+        text = text.upper()
+    elif case == "lower":
+        text = text.lower()
+    elif case == "title":
+        text = " ".join(w[:1].upper() + w[1:] for w in text.split(" "))
+    return curly(text)
+
+
+def curly(text: str) -> str:
+    """Typewriter quotes to typographer's: don't -> don’t, "this" -> “this”."""
+    text = re.sub(r"(^|\s)'(\d)", "\\1\u2019\\2", text)  # the ’90s
+    text = re.sub(r"(^|[\s(\[])'", "\\1\u2018", text)
+    text = text.replace("'", "\u2019")
+    text = re.sub(r'(^|[\s(\[])"', "\\1\u201c", text)
+    return text.replace('"', "\u201d")
 
 
 def runs(text: str) -> list[tuple[str, bool]]:
@@ -262,6 +271,7 @@ def flow_around(
     field_name: str = "body",
     min_scale: float = 0.8,
     max_scale: float = 1.0,
+    _orphans: bool = True,
 ) -> Block:
     """Set text line by line in the free space between x0 and x1, around `occupied` pixels.
 
@@ -269,7 +279,8 @@ def flow_around(
     split [x0, x1] into free intervals; the line goes in the leftmost interval at
     least `min_width` wide. Rows with no such interval are skipped. Sizes run from
     max_scale down to min_scale of the style's size; the largest that fits wins,
-    so a short body grows into the room it has instead of leaving it empty.
+    so a short body grows into the room it has instead of leaving it empty. A last
+    line holding one word is fixed by narrowing the measure a little at that size.
     """
     text = cased(text.strip(), style.case)
     words = runs(text)
@@ -304,6 +315,17 @@ def flow_around(
             lines.append(Line(cur, a, y + cap, _line_width(style, size, cur)))
             y += lh
         if not rest:  # starting from max_scale, the first size that fits is the largest
+            if len(lines) > 1 and len(lines[-1].words) == 1 and x1 - x0 > 2 * min_width and _orphans:
+                # one word alone on the last line: try a slightly narrower measure at this size
+                for cut in range(8, int(0.2 * (x1 - x0)), 8):
+                    try:
+                        alt = flow_around(text, style, x0=x0, x1=x1 - cut, y0=y0, y1=y1, occupied=occupied, pad=pad,
+                                          min_width=min_width, field_name=field_name, min_scale=size / style.size,
+                                          max_scale=size / style.size, _orphans=False)
+                    except Overflow:
+                        break
+                    if len(alt.lines[-1].words) > 1:
+                        return alt
             return Block(style, size, lines, "left", _ink(style, size, lines) if lines else Rect(x0, y0, x0, y0))
         if size <= floor:
             left = " ".join(w for w, _ in rest)

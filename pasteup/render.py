@@ -37,8 +37,10 @@ def contrast(a: str, b: str) -> float:
     return (hi + 0.05) / (lo + 0.05)
 
 
-def pick_accent(palettes: list[list[str]], paper: str) -> str:
-    """The most colourful palette colour that still reads as text on the paper (contrast 3:1+)."""
+def pick_accent(palettes: list[list[str]], paper: str, min_contrast: float = 4.5) -> str:
+    """The most colourful palette colour that still reads as text on the paper. The accent
+    sets small labels and the call to action too, so it has to meet 4.5:1, not the 3:1
+    that large display type gets away with."""
     best, best_score = None, -1.0
     for rank_p, pal in enumerate(palettes):
         for rank_c, c in enumerate(pal):
@@ -46,12 +48,12 @@ def pick_accent(palettes: list[list[str]], paper: str) -> str:
             h, l, s = colorsys.rgb_to_hls(r, g, b)
             col = c
             # nudge lightness toward readable before judging
-            for _ in range(6):
-                if contrast(col, paper) >= 3.0:
+            for _ in range(10):
+                if contrast(col, paper) >= min_contrast:
                     break
                 l = l - 0.08 if lightness(paper) > 0.5 else l + 0.08
                 col = "#%02x%02x%02x" % tuple(round(v * 255) for v in colorsys.hls_to_rgb(h, max(0, min(1, l)), s))
-            if contrast(col, paper) < 3.0:
+            if contrast(col, paper) < min_contrast:
                 continue
             score = s * (1 - abs(l - 0.45)) - 0.04 * rank_c - 0.02 * rank_p
             if s > 0.2 and score > best_score:
