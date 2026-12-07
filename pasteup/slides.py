@@ -184,10 +184,21 @@ def feature(ctx: Context, draw: bool = True) -> Slide:
     p, card = anchored(item, ctx.W, ctx.H, title.bottom + 70, 0.8 * ctx.W)
     photos = [PlacedPhoto(item, p, card)]
     occ = _occupied(ctx, photos)
-    body = flow_around(
-        c["body"], t.body, x0=S.left, x1=S.right, y0=title.bottom + 48, y1=S.bottom, occupied=occ,
-        pad=34, min_width=360, field_name="slides.feature.body", max_scale=1.2,
-    )
+
+    def text(y0: float) -> tuple[Block, Block]:
+        head = set_block(c["headline"], t.title, x=S.left, y=y0, width=S.right - S.left, max_lines=3, field_name="slides.feature.headline")
+        body = flow_around(
+            c["body"], t.body, x0=S.left, x1=S.right, y0=head.bottom + 48, y1=S.bottom, occupied=occ,
+            pad=34, min_width=360, field_name="slides.feature.body", max_scale=1.35,
+        )
+        return head, body
+
+    title, body = text(S.top + 20)
+    # a short body over a small photo leaves a hole between them: move the type down
+    # so the gap above it and the gap below it read as one composition
+    slack = (p.cy - 0.5 * p.height) - 90 - body.bottom
+    if slack > 120:
+        title, body = text(S.top + 20 + 0.45 * slack)
     blocks = [("headline", title), ("body", body)]
     if not draw:
         return Slide("feature", blocks, photos)
@@ -248,15 +259,20 @@ def steps(ctx: Context, draw: bool = True) -> Slide:
 
 
 # ---------------------------------------------------------------- band
-def focal_crop(cut: Cutout, item: Item, box: tuple[int, int]) -> Image.Image:
-    """Scale the whole photo to fill `box`, centred on the focal region as far as the frame allows."""
+def focal_crop(cut: Cutout, item: Item, box: tuple[int, int], paper: tuple[int, int, int] = (255, 255, 255)) -> Image.Image:
+    """Scale the whole photo to fill `box`, centred on the focal region as far as the frame allows.
+    A photo that came cut out (no background of its own) is set on the paper first."""
     tw, th = box
     iw, ih = cut.size
     s = max(tw / iw, th / ih)
     fx0, fy0, fx1, fy1 = item.feat.focal
     bx, by = item.feat.bbox[:2]
     fcx, fcy = (bx + (fx0 + fx1) / 2) * s, (by + (fy0 + fy1) / 2) * s
-    im = cut.rgb.resize((max(tw, round(iw * s)), max(th, round(ih * s))), Image.LANCZOS)
+    src = cut.rgb
+    if cut.method == "alpha":
+        src = Image.new("RGB", cut.size, paper)
+        src.paste(cut.rgb, (0, 0), Image.fromarray(cut.alpha, "L"))
+    im = src.resize((max(tw, round(iw * s)), max(th, round(ih * s))), Image.LANCZOS)
     x = int(min(max(0, fcx - tw / 2), im.width - tw))
     y = int(min(max(0, fcy - th * 0.45), im.height - th))
     return im.crop((x, y, x + tw, y + th))
@@ -282,7 +298,7 @@ def band(ctx: Context, draw: bool = True) -> Slide:
         return Slide("band", blocks, band=(c["image"], rect))
     im = paper(ctx.preset, ctx.seed + 3).convert("RGBA")
     pid = c["image"]
-    photo = focal_crop(ctx.cutouts[pid], ctx.items[pid], (ctx.W, ctx.H - band_top)).convert("RGBA")
+    photo = focal_crop(ctx.cutouts[pid], ctx.items[pid], (ctx.W, ctx.H - band_top), hex_rgb(ctx.colors.paper)).convert("RGBA")
     edge = ctx.preset.photo.band_edge
     im.alpha_composite(photo, (0, band_top))
     d = ImageDraw.Draw(im)

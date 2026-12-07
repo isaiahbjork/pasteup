@@ -129,12 +129,10 @@ def dressed(item: Item, p: Placement, preset: Preset, as_card: bool, seed: int =
     s = p.height / item.h
     ph = preset.photo
     if as_card:
+        # a print is the rectangular photo, opaque, in a white border if the preset has one
         b = max(1, round(ph.card_border / s)) if ph.card_border else 0
-        base = _padded(item, b)
-        if b:
-            framed = Image.new("RGBA", base.size, (255, 255, 255, 255))
-            framed.paste(item.rgba.convert("RGB"), (b, b))
-            base = framed
+        base = Image.new("RGBA", (item.w + 2 * b, item.h + 2 * b), (255, 255, 255, 255))
+        base.paste(item.print_rgb, (b, b))
         if ph.tape:
             base = _tape(base, s, seed)
     elif ph.outline:

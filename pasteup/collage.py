@@ -328,10 +328,9 @@ def eligible(it: Item, width: int = 1080) -> tuple[bool, str]:
     return True, ""
 
 
-def _rank(it: Item, hero: str | None, avoid: frozenset[str] = frozenset()) -> float:
+def _rank(it: Item, hero: str | None) -> float:
     f = it.feat
-    used = 0.8 if it.id in avoid and it.id != hero else 0.0  # already on an inner slide
-    return (2.0 if it.id == hero else 0.0) + (0.6 if f.focal_source == "face" else 0.0) + 0.5 * f.chroma + 0.3 * f.fill - used
+    return (2.0 if it.id == hero else 0.0) + (0.6 if f.focal_source == "face" else 0.0) + 0.5 * f.chroma + 0.3 * f.fill
 
 
 def initial_state(group: list[Item], frame: Frame, hero: str | None, rng: random.Random) -> list[Placement]:
@@ -381,7 +380,7 @@ def solve(
     long_iters: int = 1100,
     avoid: frozenset[str] = frozenset(),
 ) -> Layout:
-    """Find the cover layout. `avoid`: photos already used on inner slides, ranked lower."""
+    """Find the cover layout. `avoid`: photos already on the inner slides, left out when the rest suffice."""
     weights = weights or Weights()
     by_id = {it.id: it for it in items}
     notes: list[str] = []
@@ -401,9 +400,16 @@ def solve(
     if hero and hero not in {it.id for it in pool}:
         notes.append(f"hero {hero} is not eligible for the cover; choosing one from the photos")
         hero = None
-    ranked = sorted(pool, key=lambda it: (-_rank(it, hero, avoid), it.id))
+    ranked = sorted(pool, key=lambda it: (-_rank(it, hero), it.id))
     hero = hero or ranked[0].id
-    head, rest = by_id[hero], [it for it in ranked if it.id != hero][:6]
+    others = [it for it in ranked if it.id != hero]
+    fresh = [it for it in others if it.id not in avoid]
+    if len(fresh) >= count - 1:
+        # photos already on the inner slides only come in when there aren't enough others
+        if len(fresh) < len(others):
+            notes.append(f"left out {len(others) - len(fresh)} photo(s) already used inside the deck")
+        others = fresh
+    head, rest = by_id[hero], others[:6]
 
     trials = []
     for combo in itertools.combinations(rest, count - 1):

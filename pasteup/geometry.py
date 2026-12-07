@@ -57,6 +57,12 @@ class Item:
         x0, y0, x1, y1 = feat.bbox
         rgba = cut.rgba() if feat.kind == "cutout" else cut.rgb.convert("RGBA")
         self.rgba = rgba.crop(feat.bbox)
+        # the same crop as a print: the photo's own pixels, or white behind a pre-cut PNG
+        src = cut.rgb
+        if cut.method == "alpha":
+            src = Image.new("RGB", cut.size, (255, 255, 255))
+            src.paste(cut.rgb, (0, 0), Image.fromarray(cut.alpha, "L"))
+        self.print_rgb = src.crop(feat.bbox)
         if feat.kind == "cutout" and cut.method == "vision":
             # choke the soft edge a little: the faint outer fringe of a mask carries the
             # old background's colour, which shows as a grey halo on light paper
