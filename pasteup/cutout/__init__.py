@@ -66,12 +66,12 @@ def load(path: Path, masks: Path, *, use_vision: bool = True) -> Cutout:
     rgb = im.convert("RGB")
     pid = image_id(path)
 
-    a = _real_alpha(im)
-    if a is not None:
-        return Cutout(pid, path, rgb, a, "alpha")
-
     mask_png, meta_json = masks / f"{pid}.png", masks / f"{pid}.json"
     digest = file_digest(path)
+
+    a = _real_alpha(im)
+    if a is not None:
+        return Cutout(pid, path, rgb, a, "alpha", _faces_only(path, meta_json, digest, use_vision))
     if mask_png.exists() and meta_json.exists():
         meta = json.loads(meta_json.read_text())
         if meta.get("source_sha256") == digest:
@@ -98,6 +98,23 @@ def load(path: Path, masks: Path, *, use_vision: bool = True) -> Cutout:
         json.dumps({"method": method, "faces": faces, "source_sha256": digest}, indent=1) + "\n"
     )
     return Cutout(pid, path, rgb, alpha, method, faces)
+
+
+def _faces_only(path: Path, meta_json: Path, digest: str, use_vision: bool) -> list[dict]:
+    """A photo with its own alpha still needs its faces (they set the focal region);
+    they're cached beside the masks like any other result."""
+    if meta_json.exists():
+        meta = json.loads(meta_json.read_text())
+        if meta.get("source_sha256") == digest:
+            return meta.get("faces", [])
+    if not (use_vision and vision.available()):
+        return []
+    found = vision.faces(path)
+    if found is None:
+        return []
+    meta_json.parent.mkdir(parents=True, exist_ok=True)
+    meta_json.write_text(json.dumps({"method": "alpha", "faces": found, "source_sha256": digest}, indent=1) + "\n")
+    return found
 
 
 def as_card(cut: Cutout) -> Cutout:

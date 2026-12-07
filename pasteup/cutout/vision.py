@@ -43,8 +43,8 @@ def _compile() -> Path:
     return out
 
 
-def lift(path: Path, size: tuple[int, int]) -> tuple[np.ndarray, list[dict]] | None:
-    """(full-frame alpha, faces) or None when Vision finds no subject or can't run here."""
+def _run(path: Path) -> tuple[Image.Image | None, list[dict]] | None:
+    """(mask or None when there's no subject, faces), or None when the helper can't run here."""
     try:
         binary = _compile()
     except (subprocess.CalledProcessError, OSError) as exc:
@@ -57,13 +57,28 @@ def lift(path: Path, size: tuple[int, int]) -> tuple[np.ndarray, list[dict]] | N
         proc = subprocess.run(
             [str(binary), str(path), str(mask), str(faces)], capture_output=True, text=True, timeout=60
         )
-        face_list = json.loads(faces.read_text())["faces"] if faces.exists() else []
-        if proc.returncode == 3 or not mask.exists():
-            return None
-        if proc.returncode != 0:
+        if proc.returncode not in (0, 3):
             raise RuntimeError(f"Vision failed on {path}: {proc.stderr.strip()}")
-        m = Image.open(mask).convert("L")
-        if m.size != size:
-            m = m.resize(size, Image.BILINEAR)
+        face_list = json.loads(faces.read_text())["faces"] if faces.exists() else []
         faces_rounded = [{k: round(v, 4) for k, v in f.items()} for f in face_list]
-        return np.asarray(m).copy(), faces_rounded
+        m = Image.open(mask).convert("L") if proc.returncode == 0 and mask.exists() else None
+        if m is not None:
+            m.load()
+        return m, faces_rounded
+
+
+def lift(path: Path, size: tuple[int, int]) -> tuple[np.ndarray, list[dict]] | None:
+    """(full-frame alpha, faces) or None when Vision finds no subject or can't run here."""
+    out = _run(path)
+    if out is None or out[0] is None:
+        return None
+    m, faces = out
+    if m.size != size:
+        m = m.resize(size, Image.BILINEAR)
+    return np.asarray(m).copy(), faces
+
+
+def faces(path: Path) -> list[dict] | None:
+    """Face boxes only, for a photo that brings its own transparency; None when Vision can't run."""
+    out = _run(path)
+    return None if out is None else out[1]
