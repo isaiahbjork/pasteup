@@ -8,6 +8,7 @@ import os
 import platform
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -43,8 +44,14 @@ def _compile() -> Path:
 
 
 def lift(path: Path, size: tuple[int, int]) -> tuple[np.ndarray, list[dict]] | None:
-    """(full-frame alpha, faces) or None when Vision finds no subject."""
-    binary = _compile()
+    """(full-frame alpha, faces) or None when Vision finds no subject or can't run here."""
+    try:
+        binary = _compile()
+    except (subprocess.CalledProcessError, OSError) as exc:
+        detail = getattr(exc, "stderr", b"") or b""
+        print(f"pasteup: couldn't build the Vision helper ({detail.decode(errors='replace').strip()[:200] or exc}); "
+              "using the fallback cutout", file=sys.stderr)
+        return None
     with tempfile.TemporaryDirectory(prefix="pasteup-") as tmp:
         mask, faces = Path(tmp) / "mask.png", Path(tmp) / "faces.json"
         proc = subprocess.run(
