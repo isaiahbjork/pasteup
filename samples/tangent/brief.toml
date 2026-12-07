@@ -1,9 +1,0 @@
-brand = "Tangent"
-topic = "The 4 pm swap: a bitter, bright sparkling tonic instead of a third coffee"
-audience = "people who work long afternoons and don't want a sugary energy drink"
-voice = "dry, confident, a little nocturnal; short lines; no wellness clichés"
-cta = "the four-flavour box is linked in bio"
-must_mention = ["four flavours", "lime ginger", "blood orange yuzu", "bitter, not sweet"]
-avoid = ["guilt-free", "detox", "vibes", "boost"]
-preset = "noir"
-seed = 5

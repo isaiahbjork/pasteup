@@ -1,0 +1,9 @@
+brand = "Glass"
+topic = "Chin breakouts aren't random: the spot you see today started three to seven days ago"
+audience = "women 18 to 30 with breakouts along the chin and jaw who keep blaming whatever they did last night"
+voice = "lowercase, calm, specific; like a friend explaining it over iced coffee; short lines; no medical claims, no shame"
+cta = "log a quick daily note in Glass and the pattern shows up, free on the App Store"
+must_mention = ["three to seven days", "stress", "sleep", "a quick daily note"]
+avoid = ["holy grail", "obsessed", "game changer", "cure", "detox"]
+preset = "scrapbook"
+seed = 8

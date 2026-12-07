@@ -1,0 +1,48 @@
+{
+ "format": 1,
+ "provider": "anthropic",
+ "recorded_at": "2026-12-07T01:11:01Z",
+ "model": "claude-sonnet-5-5",
+ "brief": "brief.toml",
+ "preset": "editorial",
+ "totals": {
+  "requests": 1,
+  "input_tokens": 10637,
+  "output_tokens": 1956,
+  "cost_usd": 0.04083
+ },
+ "exchanges": [
+  {
+   "request": {
+    "system": "29f51e6b3d11fa59",
+    "text": "60de3f4f8d1857f5",
+    "schema": "d8507b009bbc9695",
+    "history": "4f53cda18c2baa0c",
+    "photo:app-skin-score": "973a42e41013e805@640q80",
+    "photo:bare-face-studio": "268dfef94b5d514c@640q80",
+    "photo:eye-patches-bath": "86909c5781579ced@640q80",
+    "photo:gel-mask-iced-latte": "657b912bb9233936@640q80",
+    "photo:gem-mask-pyjamas": "9665ba1b3cc740a9@640q80",
+    "photo:glass-moisturizer": "e5efc490a69d0ef3@640q80",
+    "photo:glass-serum": "05a3a725d2a33780@640q80",
+    "photo:glass-sunscreen": "93aa8f7613dcc848@640q80",
+    "photo:leopard-eye-patches": "bc78cae12011af12@640q80",
+    "photo:rhinestone-mask-curls": "528625517c41de67@640q80",
+    "photo:rhinestone-mask-wet-hair": "24d0d6041ed787c2@640q80",
+    "photo:sheet-mask-peel": "f6bebc4f5428044c@640q80",
+    "photo:towel-clay-mask-cup": "50467764e0c53100@640q80",
+    "photo:towel-turban-juice": "b87e37a236bbeee1@640q80"
+   },
+   "response": {
+    "text": "{\"images\":[{\"id\":\"app-skin-score\",\"subject\":\"phone screen showing the Glass app skin score of 89 with hydration, texture and barrier rows\",\"kind\":\"product\",\"alt\":\"Glass app screen showing a skin health score of 89, with hydration, texture and barrier readings listed below.\"},{\"id\":\"bare-face-studio\",\"subject\":\"close studio portrait of a bare, glowing face against white, hair slicked back\",\"kind\":\"person\",\"alt\":\"Front-facing studio portrait of a woman with bare, glowing skin, slicked-back dark hair and green eyes on white.\"},{\"id\":\"eye-patches-bath\",\"subject\":\"woman in a bubble bath with blue eye patches, hair in a scrunchie, holding a coconut\",\"kind\":\"person\",\"alt\":\"Woman in a bubble bath wearing blue under-eye patches and a white scrunchie, holding a coconut drink.\"},{\"id\":\"gel-mask-iced-latte\",\"subject\":\"woman with long straight black hair wearing a pale gel face mask, a drink at the edge\",\"kind\":\"person\",\"alt\":\"Woman with long black hair and a pale face mask pouts beside an iced drink, shoulders bare.\"},{\"id\":\"gem-mask-pyjamas\",\"subject\":\"woman in dark pyjamas wearing a pink face mask covered in colorful gem stickers\",\"kind\":\"person\",\"alt\":\"Woman in dark pyjamas with hair up wears a pink face mask decorated with colorful rhinestones.\"},{\"id\":\"glass-moisturizer\",\"subject\":\"pearly glass jar of moisturizer with a swirl of cream on top, glowing\",\"kind\":\"product\",\"alt\":\"Pearly glass cream jar open with a soft swirl of moisturizer, surrounded by a shimmering glow.\"},{\"id\":\"glass-serum\",\"subject\":\"clear glass dropper bottle of serum with a floating droplet, shimmering\",\"kind\":\"product\",\"alt\":\"Clear glass serum bottle with a pearl dropper cap and a droplet beside it, wrapped in shimmering light.\"},{\"id\":\"glass-sunscreen\",\"subject\":\"pearly sunscreen tube standing upright with a droplet and glowing swirl\",\"kind\":\"product\",\"alt\":\"Tall pearly sunscreen tube with a silver base and a droplet beside it, surrounded by glowing light.\"},{\"id\":\"leopard-eye-patches\",\"subject\":\"woman in blue top with yellow patterned eye patches sipping a drink through a straw\",\"kind\":\"person\",\"alt\":\"Woman in a blue top wearing yellow patterned under-eye patches, sipping a drink through a straw.\"},{\"id\":\"rhinestone-mask-curls\",\"subject\":\"woman with wavy brown hair in a white face mask dotted with colorful rhinestones\",\"kind\":\"person\",\"alt\":\"Woman with wavy brown hair and green eyes wears a white face mask studded with small colorful gems.\"},{\"id\":\"rhinestone-mask-wet-hair\",\"subject\":\"person with wet hair in a pink molded face mask with gems, winking\",\"kind\":\"person\",\"alt\":\"Person with wet dark hair winks through a glossy pink face mask decorated with small colored gems.\"},{\"id\":\"sheet-mask-peel\",\"subject\":\"woman in white tank top holding a white sheet mask up to her face\",\"kind\":\"hands\",\"alt\":\"Woman in a white tank top holds a white sheet mask against her face, eyes and lips showing through.\"},{\"id\":\"towel-clay-mask-cup\",\"subject\":\"woman in hair towel with a clay mask, sipping from a cream tumbler\",\"kind\":\"person\",\"alt\":\"Woman with a white towel on her hair and a clay mask on her face sips from a cream tumbler.\"},{\"id\":\"towel-turban-juice\",\"subject\":\"freckled woman in towel turban and white robe sipping orange juice, skin glowing\",\"kind\":\"person\",\"alt\":\"Freckled woman in a towel turban and white robe sips an orange drink, her skin glowing.\"}],\"hero\":\"towel-turban-juice\",\"slides\":{\"cover\":{\"kicker\":\"be honest with me\",\"headline\":\"your serums aren't failing\",\"dek\":\"you skipped one step, and it quietly cancels the rest of the shelf.\"},\"feature\":{\"image\":\"towel-clay-mask-cup\",\"headline\":\"the step that undoes the others is skipping spf\",\"body\":\"you can layer serums, masks and creams all night. then you walk out in daylight with nothing on your face. that's the gap. **spf every morning** is the part of the routine that protects the rest of it. it's not the exciting one, but it counts.\"},\"steps\":{\"headline\":\"the simple morning order\",\"steps\":[{\"image\":\"glass-serum\",\"label\":\"serum\",\"note\":\"goes on first, on clean skin\"},{\"image\":\"glass-moisturizer\",\"label\":\"moisturizer\",\"note\":\"seals it in before you leave\"},{\"image\":\"glass-sunscreen\",\"label\":\"spf\",\"note\":\"last step, every single morning, no skipping\"}]},\"band\":{\"image\":\"bare-face-studio\",\"headline\":\"what a boring, consistent routine looks like\",\"points\":[\"spf goes on every morning, even when it's cloudy\",\"reapply when you're out in the day\",\"check your skin score to see what's changing\"]},\"note\":{\"headline\":\"the best serum can't make up for skipping spf\",\"sub\":\"yes, even on cloudy days\",\"label\":\"remember\",\"lines\":[\"spf every morning, then reapply when you're out.\",\"track your skin score so you can see the change.\"],\"image\":\"glass-sunscreen\"},\"close\":{\"image\":\"app-skin-score\",\"headline\":\"see what your routine is doing\",\"line\":\"track your routine and watch your skin score move, one morning at a time.\",\"cta\":\"free on the App Store\"}},\"caption\":\"you bought the serums and still don't see a difference? check the spf. every morning, reapply, and let your skin score show you what's working. glass is free on the App Store.\",\"hashtags\":[\"skincare\",\"spf\",\"skincareroutine\",\"skinscore\",\"glassapp\"]}",
+    "model": "claude-sonnet-5-5",
+    "usage": {
+     "input_tokens": 10637,
+     "output_tokens": 1956
+    },
+    "stop_reason": "end_turn",
+    "cost_usd": 0.040834
+   }
+  }
+ ]
+}

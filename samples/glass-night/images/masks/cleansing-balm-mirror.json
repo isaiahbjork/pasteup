@@ -1,0 +1,13 @@
+{
+ "method": "vision",
+ "faces": [
+  {
+   "confidence": 0.7342,
+   "h": 0.2767,
+   "w": 0.4917,
+   "x": 0.326,
+   "y": 0.1148
+  }
+ ],
+ "source_sha256": "59fec2d981af883a20dc5baa2a57c94b2b59095156a07bf2f6fea2ec323979ac"
+}

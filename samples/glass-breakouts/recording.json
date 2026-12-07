@@ -1,0 +1,46 @@
+{
+ "format": 1,
+ "provider": "anthropic",
+ "recorded_at": "2026-12-07T01:02:33Z",
+ "model": "claude-sonnet-5-5",
+ "brief": "brief.toml",
+ "preset": "scrapbook",
+ "totals": {
+  "requests": 1,
+  "input_tokens": 9434,
+  "output_tokens": 1754,
+  "cost_usd": 0.03641
+ },
+ "exchanges": [
+  {
+   "request": {
+    "system": "29f51e6b3d11fa59",
+    "text": "b73a594b035a5639",
+    "schema": "26c906b07b59ce91",
+    "history": "4f53cda18c2baa0c",
+    "photo:app-in-glass-hand": "7433d936e5595fb0@640q80",
+    "photo:app-skin-score": "973a42e41013e805@640q80",
+    "photo:app-todays-care": "b8da9ce473338762@640q80",
+    "photo:bare-skin-camisole": "58c39707d6931a85@640q80",
+    "photo:clear-gel-mask-bob": "df58a55d7836aba7@640q80",
+    "photo:glass-cleanser": "fe1b2fbdcbb33db8@640q80",
+    "photo:glass-moisturizer": "e5efc490a69d0ef3@640q80",
+    "photo:glass-serum": "05a3a725d2a33780@640q80",
+    "photo:headband-dewy": "22fcc7a98e374fb0@640q80",
+    "photo:pink-hydrogel-mask": "3d4ff5bb7f0cdb2e@640q80",
+    "photo:robe-touch-face": "f692f76a856d83a4@640q80",
+    "photo:rollers-iced-coffee": "4fa719bbd0ac447d@640q80"
+   },
+   "response": {
+    "text": "{\"images\":[{\"id\":\"app-in-glass-hand\",\"subject\":\"Phone showing Glass Today's Care screen held by a clear glass hand among clouds\",\"kind\":\"scene\",\"alt\":\"A translucent glass hand holds a phone showing the Glass app's Today's Care screen against a pastel cloudy sky.\"},{\"id\":\"app-skin-score\",\"subject\":\"Glass app screen with a Skin Score of 89 and hydration, texture, barrier rows\",\"kind\":\"product\",\"alt\":\"Phone screen titled Get Your Skin Score showing 89 Skin Health with hydration, texture and barrier details.\"},{\"id\":\"app-todays-care\",\"subject\":\"Glass app Today's Care home screen with skin health 75 and stress and diet icons\",\"kind\":\"product\",\"alt\":\"Glass app home screen showing Today's Care with a skin health score of 75, a start routine button and water tracker.\"},{\"id\":\"bare-skin-camisole\",\"subject\":\"Woman with long brown hair and bare, lightly glowing skin in a white camisole\",\"kind\":\"person\",\"alt\":\"A woman with long brown hair looks at the camera with bare skin, wearing a white camisole.\"},{\"id\":\"clear-gel-mask-bob\",\"subject\":\"Woman with black bob wearing a clear gel face mask, bare shoulders\",\"kind\":\"person\",\"alt\":\"A woman with a black bob and hair clips wears a clear gel sheet mask over her face.\"},{\"id\":\"glass-cleanser\",\"subject\":\"Clear pump bottle of cleanser in a soft pearly glow\",\"kind\":\"product\",\"alt\":\"A clear glass pump bottle cleanser with a white pump top, surrounded by a shimmering pearly swirl.\"},{\"id\":\"glass-moisturizer\",\"subject\":\"Open jar of white cream moisturizer with silver lid in a pearly glow\",\"kind\":\"product\",\"alt\":\"A glass jar of creamy white moisturizer with a swirl on top and a silver rim, in a shimmering glow.\"},{\"id\":\"glass-serum\",\"subject\":\"Glass dropper bottle of serum with a water droplet beside it\",\"kind\":\"product\",\"alt\":\"A clear dropper bottle of serum with a silver collar and a single droplet floating beside it.\"},{\"id\":\"headband-dewy\",\"subject\":\"Woman in a white terry headband and tank top with dewy skin, glancing at camera\",\"kind\":\"person\",\"alt\":\"A woman in a white fluffy headband and white tank looks over her shoulder with dewy, glowing skin.\"},{\"id\":\"pink-hydrogel-mask\",\"subject\":\"Woman wearing a pink-tinted hydrogel mask with a small gold charm on the forehead\",\"kind\":\"person\",\"alt\":\"A close selfie of a woman wearing a translucent hydrogel face mask with pink under-eye patches and a tiny gold charm.\"},{\"id\":\"robe-touch-face\",\"subject\":\"Woman in a white waffle robe touching her cheek with a dab of cream\",\"kind\":\"person\",\"alt\":\"A woman in a white waffle robe touches her cheek with her fingertips, a dab of cream on her skin.\"},{\"id\":\"rollers-iced-coffee\",\"subject\":\"Woman with pink hair rollers holding an iced coffee cup against her cheek\",\"kind\":\"person\",\"alt\":\"A woman with brunette hair in pink rollers holds an iced coffee cup to her face, looking at the camera.\"}],\"hero\":\"rollers-iced-coffee\",\"slides\":{\"cover\":{\"kicker\":\"over iced coffee\",\"headline\":\"your chin breakout is old news\",\"dek\":\"the spot you see today started three to seven days ago.\"},\"feature\":{\"image\":\"robe-touch-face\",\"headline\":\"it wasn't what you did last night\",\"body\":\"that spot on your jaw didn't show up overnight. it started **three to seven days ago**, under the surface, while you were busy blaming last night's dinner or the new moisturizer. so the real clue is usually a few days back, not yesterday.\"},\"steps\":{\"headline\":\"what to look back at\",\"steps\":[{\"image\":\"glass-cleanser\",\"label\":\"stress\",\"note\":\"rough week? it can show up on your chin later\"},{\"image\":\"glass-serum\",\"label\":\"sleep\",\"note\":\"a few short nights can be part of the pattern\"},{\"image\":\"glass-moisturizer\",\"label\":\"routine\",\"note\":\"note what you used, so changes are easy to spot\"}]},\"band\":{\"image\":\"app-in-glass-hand\",\"headline\":\"a quick daily note does the remembering\",\"points\":[\"jot it down in under a minute\",\"stress, sleep, whatever stood out today\",\"patterns show up once you have a few days\"]},\"note\":{\"headline\":\"look three to seven days back, not at last night\",\"sub\":\"be nice to your chin\",\"label\":\"tl;dr\",\"lines\":[\"breakouts show up days after whatever started them.\",\"a quick daily note makes the pattern easy to see.\"],\"image\":\"app-skin-score\"},\"close\":{\"image\":\"app-todays-care\",\"headline\":\"let the pattern show itself\",\"line\":\"log a quick note each day and look back when a spot appears.\",\"cta\":\"get Glass free\"}},\"caption\":\"your chin breakout started three to seven days ago, so stop blaming last night. a quick daily note on stress and sleep helps the pattern show up. free on the App Store.\",\"hashtags\":[\"chinbreakouts\",\"skincare\",\"skintok\",\"jawlineacne\",\"skincareroutine\"]}",
+    "model": "claude-sonnet-5-5",
+    "usage": {
+     "input_tokens": 9434,
+     "output_tokens": 1754
+    },
+    "stop_reason": "end_turn",
+    "cost_usd": 0.036408
+   }
+  }
+ ]
+}

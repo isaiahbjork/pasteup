@@ -1,0 +1,9 @@
+brand = "Glass"
+topic = "You bought the serums and still don't see a difference: skipping SPF undoes them"
+audience = "women 18 to 30 who buy a lot of skincare, follow the trends, and still don't see results"
+voice = "lowercase, warm, a little blunt; a friend who has done the reading; short lines; no hype and no medical claims"
+cta = "Glass tracks your routine and your skin score, free on the App Store"
+must_mention = ["SPF every morning", "reapply", "skin score"]
+avoid = ["holy grail", "obsessed", "game changer", "miracle", "dermatologist-approved"]
+preset = "editorial"
+seed = 3

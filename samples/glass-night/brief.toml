@@ -1,0 +1,9 @@
+brand = "Glass"
+topic = "The night routine starts before the skincare: phone down, then three steps, then sleep"
+audience = "women 20 to 32 who scroll in bed, do a ten-step routine at midnight, and wake up looking tired anyway"
+voice = "quiet, low, unhurried; lowercase; short lines; the voice of someone dimming the lights; no hype and no medical claims"
+cta = "build your three-step night in Glass, free on the App Store"
+must_mention = ["do not disturb", "cleansing balm", "three steps", "a clean pillowcase"]
+avoid = ["holy grail", "obsessed", "game changer", "self-care Sunday", "glow up"]
+preset = "noir"
+seed = 4

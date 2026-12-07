@@ -1,9 +1,0 @@
-brand = "Dew Theory"
-topic = "A three-step barrier routine for skin that goes tight and flaky once the heating comes on"
-audience = "people in their twenties and thirties with dry or sensitive skin who are tired of ten-step routines"
-voice = "lowercase-friendly, calm, specific; a friend who reads ingredient lists; short sentences; no hype"
-cta = "the three products are linked in bio"
-must_mention = ["oat milk cleanser", "ceramide serum", "barrier cream", "SPF 40"]
-avoid = ["glass skin", "holy grail", "miracle", "game changer", "obsessed"]
-preset = "editorial"
-seed = 7

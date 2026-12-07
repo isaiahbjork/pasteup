@@ -1,0 +1,13 @@
+{
+ "method": "alpha",
+ "faces": [
+  {
+   "confidence": 0.7734,
+   "h": 0.4716,
+   "w": 0.3474,
+   "x": 0.3314,
+   "y": 0.3264
+  }
+ ],
+ "source_sha256": "df58a55d7836aba756d2db51ba1224d59319be09fa8fe7dabb3065a332655b5e"
+}
